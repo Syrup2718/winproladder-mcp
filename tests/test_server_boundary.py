@@ -85,6 +85,7 @@ def test_read_validation_and_artifact_handlers_in_process(tmp_path):
                 "path": "artifacts/direct.ldr",
                 "output_name": "modified.ldr",
                 "operation": "replace",
+                "io_contract": {"inputs": ["X0", "X1"], "outputs": ["Y0"]},
                 "index": 0,
                 "network": {"condition": "NOT X0", "coils": [{"address": 0}]},
                 "allow_unverified": True,

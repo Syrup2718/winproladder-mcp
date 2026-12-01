@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .design import design_guide
+from .design import design_guide, native_function_guide
 from .generation_diagnostics import diagnostic_capabilities
 from .ir import Ladder, Network, block_catalog, start_stop
 from .pdw import capabilities as pdw_capabilities
@@ -544,9 +544,7 @@ def capabilities() -> dict[str, Any]:
                 "unsigned_when": "FALSE=signed (sampled); TRUE=unsigned (inferred wiring)",
                 "destination_words": {"add": 1, "sub": 1, "mul": 2, "div": 2},
                 "unsupported": [
-                    "register Sb for SUB/MUL/DIV",
                     "constant Sa",
-                    "negative Sb",
                     "32-bit D form",
                     "P form",
                     "indirect operands",
@@ -557,6 +555,9 @@ def capabilities() -> dict[str, Any]:
             "LCNV": {
                 "fun": 33,
                 "action_type": "lcnv",
+                "preferred_for": "Linear scaling/calibration; verify setup and precision",
+                "generation_tool": "generate_common_fun_ldr",
+                "required_setup": "User-specified initialized table; LCNV does not initialize it",
                 "source": "private native export",
                 "observed": "Md=0, L=1, sources R3840..3844, tables R2001+5*n, D1000..1004",
                 "inferred": "Md=0..3, L=1..64, direct R/D banks, Boolean EN",
@@ -580,11 +581,10 @@ def capabilities() -> dict[str, Any]:
             "helper_memory": "None",
         },
         "further_inference": {
-            "usable_compositions": "Increment/decrement via ADD/SUB with Sb=1; "
-            "constant offset, integer scaling, quotient and remainder via FUN11..14. "
-            "Arithmetic status/overflow semantics remain those of FUN11..14, not FUN15/16.",
+            "usable_compositions": "Use native FUN15/16 for increment/decrement and consider "
+            "LCNV first for linear scaling. FUN11..14 remain available for requested arithmetic "
+            "or a justified fallback; verify rounding, overflow and intermediate word widths.",
             "candidates_not_enabled": [
-                "Register Sb on SUB/MUL/DIV still needs same-operation exported comparisons",
                 "D/P modifiers still need independent exported evidence",
             ],
             "corrected_hypothesis": "test8 disproves FUN15=F46A/FUN16=F46C; actual F496/F498. "
@@ -650,6 +650,7 @@ def capability_summary() -> dict[str, Any]:
             "tool": "get_instruction_capabilities",
             "list_usage": "Omit family to list available instruction families",
             "detail_usage": "Pass one returned family for limits and evidence",
+            "selection_usage": "Family list includes task-to-FUN native_function_selection",
         },
     }
 
@@ -660,10 +661,15 @@ def instruction_families() -> list[dict[str, Any]]:
     return [
         {
             "family": family,
-            "actions": details.get("actions", "See family details")
+            "actions": details.get("actions", details.get("action_type", "See family details"))
             if isinstance(details, dict)
             else details,
             "profile": details.get("profile") if isinstance(details, dict) else None,
+            "preferred_for": [
+                task["task"]
+                for task in native_function_guide()["tasks"]
+                if task["family"] == family
+            ],
         }
         for family, details in native.items()
     ]

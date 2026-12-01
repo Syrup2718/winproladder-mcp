@@ -685,6 +685,9 @@ class Service:
         index: int,
         network: Network | None,
         allow_unverified: bool,
+        *,
+        io_contract: IOContract,
+        strict_writers: bool = True,
     ) -> dict[str, Any]:
         document = self.load(path)
         if not document.editable:
@@ -703,14 +706,28 @@ class Service:
         limit = len(records) + (operation == "insert")
         if isinstance(index, bool) or not 0 <= index < limit:
             raise ValueError("Network index out of range")
+        context = [decode_network(r.payload) for r in records]
+        source_networks = list(context)
         if operation == "delete":
             if network is not None or len(records) == 1:
                 raise ValueError("Delete requires no network and must leave at least one network")
-            records.pop(index)
+            source_networks.pop(index)
         else:
             if network is None:
                 raise ValueError("Replacement/insertion requires a network")
-            context = [decode_network(r.payload) for r in records]
+            source_networks[index : index + (operation == "replace")] = [network]
+        if any(n is None for n in source_networks):
+            raise ValueError("Cannot validate edit I/O and writers with opaque networks")
+        profile = header_profile(document.header)
+        assert profile is not None
+        source = Ladder(profile=profile, networks=[n for n in source_networks if n is not None])
+        self.architecture(source)
+        source_writers = writer_report(source, strict=strict_writers)
+        check_io(set(device_references(list(enumerate(source.networks)))["devices"]), io_contract)
+        if operation == "delete":
+            records.pop(index)
+        else:
+            assert network is not None
             if any(n is None for n in context) and any(
                 needs_lowering(network, i, e) for i, e in enumerate(expressions(network))
             ):
@@ -721,23 +738,38 @@ class Service:
             lowered, edit_layout = lower_ladder(Ladder(networks=[network]), reserved)
             self.architecture(lowered)
             self.check_layout(edit_layout)
+            lowered_program = Ladder(
+                profile=profile,
+                networks=source.networks[:index] + lowered.networks + source.networks[index + 1 :],
+            )
+            self.architecture(lowered_program)
+            writer_report(lowered_program, strict=strict_writers)
+            check_io(
+                set(device_references(list(enumerate(lowered_program.networks)))["devices"]),
+                io_contract,
+            )
             replacement = [Record.create(compile_network(n)) for n in lowered.networks]
             records[index : index + (operation == "replace")] = replacement
         if len(records) > 1000:
             raise ValueError("Network limit is 1000")
-        decoded = [decode_network(r.payload) for r in records]
-        if any(n is not None and n.action is not None for n in decoded):
-            if any(n is None for n in decoded):
-                raise ValueError("Cannot validate loop edits with opaque networks")
-            profile = header_profile(document.header)
-            assert profile is not None  # Rejected before any edit when the header is unknown.
-            check = validation(
-                Ladder(profile=profile, networks=[n for n in decoded if n is not None])
-            )
-            if not check["valid"]:
-                raise ValueError(str(check["errors"]))
+        edited = Document(document.header, tuple(reversed(records)), document.tail)
+        parsed = parse(edited.encode())
+        decoded = [decode_network(r.payload) for r in reversed(parsed.records)]
+        if any(n is None for n in decoded):
+            raise ValueError("Edited network failed semantic decode; no file written")
+        emitted = Ladder(profile=profile, networks=[n for n in decoded if n is not None])
+        check = validation(emitted)
+        if not check["valid"]:
+            raise ValueError(str(check["errors"]))
+        emitted_writers = writer_report(emitted, strict=strict_writers)
+        io_report = check_io(
+            set(device_references(list(enumerate(emitted.networks)))["devices"]), io_contract
+        )
         return {
-            **self.write(name, Document(document.header, tuple(reversed(records)), document.tail)),
+            **self.write(name, edited),
+            "io_contract": io_report,
+            "writer_policy": {"source": source_writers, "emitted": emitted_writers},
+            "warnings": check["warnings"],
             "evidence": {
                 "gui": {"exact_artifact": False, "exact_payload_anchor": False},
                 "plc": {"exact_artifact": False},

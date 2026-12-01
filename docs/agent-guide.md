@@ -36,6 +36,23 @@ PLC 文件語意與本專案 `.ldr` serialization 是兩個不同層級。缺少
 5. 把 acceptance 與產檔放在同一次請求，回傳實際檔案連結與驗證狀態。
 6. 使用者明確要求元件註解時，再呼叫 `generate_component_comments` 並交付獨立 `.txt`。
 
+## 原生 FUN 優先選用
+
+設計前先呼叫 `get_instruction_capabilities`（不指定 family），依
+`native_function_selection` 的用途對照查找，再查對應 family 的 operand、設定及證據限制。
+需求能以原生 FUN 正確表達時優先使用，透過 `generate_common_fun_ldr` 產檔；不要直接拆成算術或中繼鏈。
+
+例如線性換算、比例縮放、兩點校正先檢查 `LCNV`；遞增／遞減先檢查原生 INC／DEC，
+平均值、加總、字內位元讀寫及暫停續跑計時也先查對應原生指令。
+LCNV 需要使用者指定的參數表位置與已初始化內容；不能猜測校正值。
+若缺少必要設定，先指出缺口；若原生指令確實不符合需求，說明改用算術組合的原因，
+並核對捨入、溢位、中間結果位寬、EN 與掃描時序。
+
+LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acceptance 而偷偷換成加減乘除。
+應保留原生指令並分開回報離線編碼檢查、未執行的模擬、GUI 匯入及實體 PLC 驗證狀態；
+`require_acceptance=true` 等現有驗證要求不得略過。
+驗證工具對部分相接的偏移／縮放算術會提示檢查 LCNV，該提示不是語意等價證明，也不自動重寫。
+
 ## 工具選擇
 
 | 工具 | 用途 |

@@ -167,7 +167,6 @@ def simulate_runtime(
     previous: dict[int, bool] = {}
     elapsed: dict[int, int] = {}
     counts: dict[int, int] = {}
-    flags: dict[int, tuple[bool, ...]] = {}
     rung_expressions = {
         i: network_expression(n)
         for i, n in enumerate(ladder.networks)
@@ -253,21 +252,22 @@ def simulate_runtime(
                 coils(a.not_done, enabled and current_word < preset)
                 continue
             elif isinstance(a, (Compare, ZoneCompare)):
+                if not test(a.enable):
+                    continue
                 groups = (
                     [a.equal, a.greater, a.less]
                     if isinstance(a, Compare)
                     else [a.within, a.above, a.below]
                 )
-                if test(a.enable):
-                    if isinstance(a, Compare):
-                        left, right = word(a.sa), word(a.sb)
-                        if not test(a.unsigned_when):
-                            left, right = signed(left), signed(right)
-                        flags[i] = (left == right, left > right, left < right)
-                    else:
-                        value = signed(word(a.source))
-                        flags[i] = (a.lower <= value <= a.upper, value > a.upper, value < a.lower)
-                for group, flag in zip(groups, flags.get(i, (False, False, False)), strict=True):
+                if isinstance(a, Compare):
+                    left, right = word(a.sa), word(a.sb)
+                    if not test(a.unsigned_when):
+                        left, right = signed(left), signed(right)
+                    result_flags = (left == right, left > right, left < right)
+                else:
+                    value = signed(word(a.source))
+                    result_flags = (a.lower <= value <= a.upper, value > a.upper, value < a.lower)
+                for group, flag in zip(groups, result_flags, strict=True):
                     coils(group, flag)
                 continue
             elif isinstance(a, ProcessFunction) and a.type == "toggle_bit":
@@ -283,11 +283,10 @@ def simulate_runtime(
                     continue
                 if isinstance(a, Arithmetic):
                     left = word(a.sa)
-                    right = word(a.sb) if isinstance(a.sb, str) else a.sb
+                    right = word(a.sb) if isinstance(a.sb, str) else a.sb & 0xFFFF
                     if not test(a.unsigned_when):
                         left = signed(left)
-                        if isinstance(a.sb, str):
-                            right = signed(right)
+                        right = signed(right)
                     if a.operation == "add":
                         value = left + right
                     elif a.operation == "sub":
@@ -296,7 +295,7 @@ def simulate_runtime(
                         value = left * right
                         put(f"{a.destination[0]}{int(a.destination[1:]) + 1}", value >> 16)
                     else:
-                        value = (abs(left) // right) * (-1 if left < 0 else 1)
+                        value = (abs(left) // abs(right)) * (-1 if (left < 0) != (right < 0) else 1)
                         put(f"{a.destination[0]}{int(a.destination[1:]) + 1}", left - value * right)
                     put(a.destination, value)
                 elif isinstance(a, RegisterStep):

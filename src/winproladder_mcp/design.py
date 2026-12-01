@@ -5,8 +5,72 @@ from typing import Any, get_args
 from .control import ControlKind
 
 
+def native_function_guide() -> dict[str, Any]:
+    return {
+        "policy": (
+            "Check native FUN before composing arithmetic or relay chains. Prefer a matching "
+            "native instruction when its operands, setup, precision and behavior fit the request. "
+            "Explain any fallback and its rounding/overflow differences; do not silently replace "
+            "a native instruction merely because its offline simulation is unavailable."
+        ),
+        "tool": "generate_common_fun_ldr",
+        "tasks": [
+            {
+                "task": "線性換算/比例縮放/兩點校正; linear scaling / calibration",
+                "family": "LCNV",
+                "actions": ["lcnv"],
+            },
+            {
+                "task": "遞增/遞減; increment / decrement",
+                "family": "test8_functions",
+                "actions": ["increment", "decrement"],
+            },
+            {
+                "task": "平均值/平方根/絕對值; mean / square root / absolute value",
+                "family": "test17_functions",
+                "actions": ["mean", "sqrt", "abs"],
+            },
+            {
+                "task": "連續暫存器加總; sum consecutive words",
+                "family": "test16_functions",
+                "actions": ["sum"],
+            },
+            {
+                "task": "讀寫字內位元; read / write a word bit",
+                "family": "test18_functions",
+                "actions": ["bitrd", "bitwr"],
+            },
+            {
+                "task": "暫停續跑計時; pause / resume timing",
+                "family": "test19_functions",
+                "actions": ["accumulative_timer"],
+            },
+        ],
+        "lcnv": {
+            "family": "LCNV",
+            "required_setup": "Explicit initialized table; never invent calibration values.",
+            "verification": "No offline runtime model; separate encoding, GUI and PLC evidence.",
+            "example": {
+                "requirement": "Linear conversion with an existing initialized R20 table",
+                "functions": [
+                    {
+                        "type": "lcnv",
+                        "mode": 0,
+                        "source": "R8",
+                        "table": "R20",
+                        "destination": "R30",
+                        "length": 1,
+                    }
+                ],
+            },
+            "example_scope": "Use actual user setup; example addresses are not defaults.",
+        },
+    }
+
+
 def design_guide() -> dict[str, Any]:
     return {
+        "native_function_selection": native_function_guide(),
         "control_recipes": {
             "tool": "generate_control_ldr",
             "kinds": list(get_args(ControlKind)),
@@ -136,8 +200,9 @@ def design_guide() -> dict[str, Any]:
             "Native increment/decrement, compare and bitwise actions are supported from test8. "
             "MC/MCE and 07P.UDCTR are supported from test9, with no built-in runtime simulation. "
             "Respect the workspace policy even for implicit M dependencies through MC regions.",
-            "FUN11 ADD accepts register or nonnegative immediate Sb; FUN12..14 retain "
-            "nonnegative immediate Sb only. The common OR bank R3904..R3967 is available for "
+            "FUN11..14 accept direct register or signed 16-bit constant Sb; changed forms are "
+            "inferred. Prefer LCNV for matching scaling tasks, and native INC/DEC for stepping. "
+            "The common OR bank R3904..R3967 is available for "
             "direct word instructions such as ADD destinations and MOV. MUL/DIV write D and "
             "D+1; reserve both. Direct R/D/OR runtime acceptance is available.",
             "Native edge networks can pulse Y/M directly without helper M contacts. "
@@ -228,7 +293,6 @@ def design_guide() -> dict[str, Any]:
         ],
         "inferred_profile": "Addresses 0..255; .01s presets 0..65535. Not PLC capacity claims.",
         "unsupported": [
-            "register functions except 16-bit direct-register OR and FUN33 LCNV",
             "nested loops, register-valued FOR counts, pulse BREAK, 32-bit/indirect OR",
             "LCNV pulse/indirect forms and register-valued L; LCNV runtime simulation",
             "general edge-contact combinations beyond the encoded native forms",
@@ -245,7 +309,7 @@ def design_guide() -> dict[str, Any]:
             "table": "0/2 share one parameter group; 1/3 use one group per source word",
             "table_words": "4 for modes 0/1, 3 for 2/3; multiplied by L for modes 1/3",
             "evidence": "test6 observes Md=0 and L=1. Other modes, lengths and addresses inferred.",
-            "required_context": "Pre-initialized conversion table; LDR does not supply its values",
+            "required_context": "Initialized conversion table; LCNV does not initialize it",
             "profile": "Use ladder.profile=FBs-24MA to reproduce test6 header exactly",
         },
         "examples": {
@@ -379,7 +443,7 @@ def design_guide() -> dict[str, Any]:
                     }
                 ],
             },
-            "arithmetic_offset_scale_quotient": {
+            "arithmetic_offset_product_quotient": {
                 "profile": "FBs-24MA-test7",
                 "networks": [
                     {
@@ -410,32 +474,6 @@ def design_guide() -> dict[str, Any]:
                             "destination": "D104",
                         },
                         "comment": "Quotient D104; remainder D105.",
-                    },
-                ],
-            },
-            "derived_increment_decrement": {
-                "profile": "FBs-24MA-test7",
-                "networks": [
-                    {
-                        "action": {
-                            "type": "arithmetic",
-                            "operation": "add",
-                            "sa": "D200",
-                            "sb": 1,
-                            "destination": "D200",
-                        },
-                        "comment": "Increment every enabled scan via FUN11, not native FUN15. "
-                        "Uses FUN11 status semantics; no saturation or wrapping guarantee.",
-                    },
-                    {
-                        "action": {
-                            "type": "arithmetic",
-                            "operation": "sub",
-                            "sa": "D201",
-                            "sb": 1,
-                            "destination": "D201",
-                        },
-                        "comment": "Decrement every enabled scan via FUN12, not native FUN16.",
                     },
                 ],
             },

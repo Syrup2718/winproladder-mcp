@@ -53,9 +53,10 @@
 
 ### 最新版本
 
-目前版本為 **v1.2.1**。此版本提供 24 個 MCP tools，並修正 FUN170～175 比較接點的
-常數 operand 生成；參數化
-`generate_common_fun_ldr`，涵蓋 131 個 Common FUN evidence keys。這些 evidence keys
+目前版本為 **v1.2.2**，提供 24 個 MCP tools，修正修改網路的 I/O／writer 檢查、
+離線數值模擬及原生 FUN 選用引導。`modify_network` 現在必須提供 `io_contract`，
+且 `strict_writers` 預設為 `true`。參數化 `generate_common_fun_ldr` 仍涵蓋
+131 個 Common FUN evidence keys。這些 evidence keys
 不代表所有 FUN、operand 或 mode 均已完整驗證；已發布內容與下載請見
 [Releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest) 與
 [CHANGELOG](docs/project/CHANGELOG.md)。

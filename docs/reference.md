@@ -79,6 +79,11 @@ Ladder／Network IR 的工具只公開輕量 object schema，但呼叫時仍以�
 
 所有寫入都限制在工作區輸出目錄，且不覆寫既有檔案。未知記錄可保留與分析；無法證明符合目前政策時不會重新生成。
 
+`modify_network` 必須提供完整的 `io_contract`，修改前的模型及實際輸出 bytes 都會檢查 I/O
+與 writer。`strict_writers` 預設為 `true`，拒絕跨網路重複 normal-coil writer；設為
+`false` 時仍會在 `writer_policy` 回報衝突。修改後仍有未知網路時拒絕寫檔；
+`allow_unverified=true` 僅確認尚未進行 GUI 匯入驗證，不會略過上述檢查。
+
 產生或下載 artifact 的已處理錯誤會回傳結構化 `error`，並固定標示 `written=false`。
 同名輸出使用 `ARTIFACT_ALREADY_EXISTS`；下載名稱不存在時使用 `ARTIFACT_NOT_FOUND`，
 不會把伺服器端檔案路徑當成成功結果回傳。

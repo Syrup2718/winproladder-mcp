@@ -26,6 +26,14 @@ def test_compact_stdio_preserves_evidence_and_binary(tmp_path):
                 )
                 assert brief.structuredContent["response_mode"] == "compact"
                 assert full.structuredContent["response_mode"] == "full"
+                if tool == "get_design_guide":
+                    selection = brief.structuredContent["native_function_selection"]
+                    assert selection == full.structuredContent["native_function_selection"]
+                    assert selection["lcnv"]["family"] == "LCNV"
+                    assert "initialized" in selection["lcnv"]["required_setup"]
+            discovery = await session.call_tool("get_instruction_capabilities", {})
+            assert not discovery.isError
+            assert discovery.structuredContent["native_function_selection"] == selection
             result = await session.call_tool(
                 "generate_control_ldr",
                 {

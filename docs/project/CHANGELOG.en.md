@@ -6,6 +6,35 @@ This file lists only user-facing changes. Git history and automated tests retain
 details. Entries involving `.ldr` encoding still state their evidence boundary so that a single GUI
 export is not mistaken for verification of every generated variant.
 
+## 1.2.2 — 2026-12-01
+
+### Compatibility changes
+
+- `modify_network` now requires a complete `io_contract` and defaults `strict_writers` to `true`.
+  Existing callers must supply the contract. Explicit `false` permits duplicate normal coils but
+  still reports conflicts in `writer_policy`. Remaining opaque networks are rejected;
+  `allow_unverified` does not bypass I/O, writer, or workspace-policy checks.
+
+### Fixed
+
+- Network edits check I/O and writers on the source model, lowered program, and exact emitted bytes,
+  returning reports and validation warnings. Failed checks write no output and leave the source intact.
+- Fixed signed division with negative divisors and inconsistent unsigned interpretation of negative
+  constants versus register operands in the offline model.
+- Disabled CMP/ZNCMP instructions retain current outputs, including initial values and updates from
+  other networks.
+
+### Improved
+
+- Compact guidance and instruction discovery map tasks to native FUN: consider LCNV for linear
+  scaling and native INC/DEC for stepping. Removed conflicting guidance and arithmetic substitutes.
+- Connected offset/scaling arithmetic receives an advisory LCNV hint. This does not rewrite logic
+  or prove equivalence. LCNV still needs an explicitly initialized table and has no offline runtime
+  model; missing simulation alone does not justify substitution.
+
+The public surface remains 24 tools and 131 Common FUN evidence keys. This release adds no GUI
+import, save/reopen, or physical-PLC verification evidence.
+
 ## 1.2.1 — 2026-11-24
 
 ### Fixed

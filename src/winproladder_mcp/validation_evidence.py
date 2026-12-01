@@ -575,8 +575,9 @@ WARNING_RULES: tuple[tuple[Predicate, str], ...] = (
         lambda ladder: _action(ladder, LinearConversion),
         "LCNV: test6 observes Md=0, L=1, R3840..3844 to D1000..1004. Other modes/lengths/"
         "registers/EN conditions are inferred, not GUI/PLC verified. Conversion table contents "
-        "must already exist in the destination project; this LDR does not initialize those "
-        "register values. No LCNV runtime simulation.",
+        "must be initialized explicitly or already exist in the destination project; LCNV itself "
+        "does not initialize them. No LCNV runtime simulation; "
+        "do not silently substitute arithmetic.",
     ),
     (
         lambda ladder: _action(ladder, Arithmetic),
@@ -625,6 +626,24 @@ def validation_warnings(
         [] if import_verified else ["Composition has not been verified by WinProLadder import."]
     )
     warnings.extend(message for predicate, message in WARNING_RULES if predicate(ladder))
+    for first, second in zip(ladder.networks, ladder.networks[1:], strict=False):
+        left, right = first.action, second.action
+        if (
+            isinstance(left, Arithmetic)
+            and isinstance(right, Arithmetic)
+            and left.destination in {right.sa, right.sb}
+            and left.enable == right.enable
+            and left.unsigned_when == right.unsigned_when
+            and {left.operation, right.operation} & {"add", "sub"}
+            and {left.operation, right.operation} & {"mul", "div"}
+        ):
+            warnings.append(
+                "Native FUN selection: connected offset/scaling arithmetic may fit FUN33 LCNV. "
+                "Check get_instruction_capabilities(family='LCNV'), initialized table, rounding, "
+                "overflow and intermediate widths; explain any arithmetic fallback. Advisory only, "
+                "not proof of equivalence; no automatic rewrite or weakened verification."
+            )
+            break
     if repeated_coils:
         warnings.append("Repeated coils: later networks may overwrite earlier network results.")
     return warnings

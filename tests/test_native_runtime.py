@@ -64,6 +64,8 @@ def test_all_control_recipes_deliver_under_current_policy(tmp_path, kind):
         ("mul", 30000, 3, [90000 & 65535, 1]),
         ("div", -100, 7, [(-14) & 65535, (-2) & 65535]),
         ("div", 100, 7, [14, 2]),
+        ("div", 100, -7, [(-14) & 65535, 2]),
+        ("div", -100, -7, [14, (-2) & 65535]),
     ],
 )
 def test_numeric_acceptance_replays_emitted_bytes(tmp_path, operation, left, right, expected):
@@ -78,6 +80,54 @@ def test_numeric_acceptance_replays_emitted_bytes(tmp_path, operation, left, rig
     )
     result = service.generate("arithmetic.ldr", ladder, [case])
     assert result["acceptance"]["passed"] and result["compiled_acceptance"]["passed"]
+
+
+@pytest.mark.parametrize("operation,expected", [("mul", [65534, 1]), ("div", [0, 2])])
+@pytest.mark.parametrize("operand", [-1, "R1"])
+def test_unsigned_arithmetic_constant_and_register_agree(tmp_path, operation, expected, operand):
+    service = strict_service(tmp_path)
+    ladder = program(
+        {
+            "type": "arithmetic",
+            "operation": operation,
+            "sa": "R0",
+            "sb": operand,
+            "destination": "D0",
+            "unsigned_when": "TRUE",
+        }
+    )
+    case = AcceptanceCase(
+        name="unsigned word oracle",
+        initial={"R0": 2, "R1": 65535},
+        scans=[{"expected": {f"D{i}": value for i, value in enumerate(expected)}}],
+    )
+    result = service.generate("unsigned.ldr", ladder, [case])
+    assert result["acceptance"]["passed"] and result["compiled_acceptance"]["passed"]
+
+
+@pytest.mark.parametrize(
+    "comparison",
+    [
+        {"type": "compare", "sa": "R0", "sb": "R1", "equal": [{"device": "M", "address": 0}]},
+        {
+            "type": "zone_compare",
+            "source": "R0",
+            "lower": 0,
+            "upper": 1,
+            "within": [{"device": "M", "address": 0}],
+        },
+    ],
+)
+def test_disabled_comparison_preserves_initial_and_current_outputs(comparison):
+    ladder = program(
+        {**comparison, "enable": "X0"},
+        {"type": "move_word", "source": 0, "destination": "R0"},
+    )
+    ladder.networks.insert(
+        0, Network(condition="X2", coils=[{"device": "M", "address": 0, "mode": "reset"}])
+    )
+    trace = simulate_runtime(ladder, [{}, {"X0": True}, {"X2": True}, {}], {"M0": True, "R0": 2})
+    assert [state["M0"] for state in trace] == [True, True, False, False]
 
 
 def test_unsigned_and_signed_comparison_and_disabled_flag_retention():

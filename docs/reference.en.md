@@ -80,6 +80,12 @@ The model is not a PLC simulator. Unsupported native functions are rejected expl
 
 All writes are restricted to the workspace output directory, and existing files are not overwritten. Unknown records can be preserved and analyzed; they are not regenerated when compliance with the current policy cannot be proven.
 
+`modify_network` requires a complete `io_contract` and checks I/O and writers on the source,
+lowered program, and exact emitted bytes. `strict_writers` defaults to `true`, rejecting duplicate
+normal-coil writers across networks. Explicit `false` still reports conflicts in `writer_policy`.
+Edits leaving opaque networks are rejected. `allow_unverified=true` acknowledges missing GUI import
+verification; it does not bypass these checks.
+
 Handled artifact-generation and download failures return a structured `error` with
 `written=false`. Existing output names use `ARTIFACT_ALREADY_EXISTS`; missing download names use
 `ARTIFACT_NOT_FOUND`, without returning a server-side file path as a successful result.

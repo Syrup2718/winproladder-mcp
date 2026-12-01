@@ -26,7 +26,7 @@ from .capabilities import capability_summary, instruction_capabilities, instruct
 from .common_functions import CommonFunSpec, common_fun_ladder, common_fun_physical_types
 from .component_comments import ComponentComment
 from .control import ControlSpec, control_ladder
-from .design import design_guide
+from .design import design_guide, native_function_guide
 from .generation_diagnostics import (
     GenerationFailure,
     diagnose_generation_failure,
@@ -91,15 +91,13 @@ def build_server(
     mcp = FastMCP(
         "WinProLadder",
         instructions=(
-            "Prefer generate_control_ldr for one control and generate_sequence_ldr for ordered "
-            "steps; use custom Ladder IR only when needed. Declare exactly the user-specified X/Y "
-            "and never invent physical I/O or external clocks. Honor the workspace architecture "
-            "policy: redesign forbidden M-to-M chains with native instructions, never hidden relay "
-            "helpers. Use get_design_guide(detail=true) for the full IR schema and "
-            "get_instruction_capabilities for focused limits. Return artifact links and every "
-            "validation warning. Generated files are offline artifacts only: no GUI import, PLC "
-            "connection or runtime verification is implied. MCP never renames or deletes "
-            "artifacts; those are filesystem operations."
+            "Prefer native FUN for matching tasks; consult get_instruction_capabilities before "
+            "arithmetic chains (linear scaling: LCNV). Explain fallbacks; missing simulation alone "
+            "does not justify substitution. Use control/sequence/system generators for recipes. "
+            "Declare only user-specified X/Y and external clocks. Honor workspace policy: no "
+            "M-to-M relay copies or hidden helpers. Use get_design_guide(detail=true) for setup "
+            "and IR schema. Return artifact links and every warning. Offline only: no GUI import, "
+            "PLC connection or hardware verification. No artifact rename/delete tools."
         ),
     )
     read = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -366,16 +364,18 @@ def build_server(
             ),
         ] = None,
     ) -> dict[str, Any]:
-        """Return implemented limits and evidence for one instruction family.
+        """Find native FUN by task; omit family for the selection guide (linear scaling: LCNV).
 
-        Omit family to discover valid identifiers; provide one returned identifier for its operand,
-        encoding and runtime-model boundaries. Use this for implemented MCP coverage, not general
-        PLC legality: get_manual_reference provides manual maxima and edition differences, while
-        get_capabilities provides server-wide support. Unknown family identifiers return an error.
+        Pass family for limits/evidence. get_manual_reference covers PLC legality;
+        get_capabilities covers server support. Unknown families are rejected.
         """
         if family is None:
             families = instruction_families()
-            return {"families": families, "count": len(families)}
+            return {
+                "families": families,
+                "count": len(families),
+                "native_function_selection": native_function_guide(),
+            }
         return instruction_capabilities(family)
 
     @mcp.tool(annotations=read)
@@ -436,6 +436,7 @@ def build_server(
             return {
                 "response_mode": "compact",
                 "control_recipes": design_guide()["control_recipes"],
+                "native_function_selection": native_function_guide(),
                 "architecture_policy": service.architecture_policy(),
                 "workflow": [
                     "Use common FUN generation for native functions, control recipes for one "
@@ -680,7 +681,11 @@ def build_server(
             ),
         ] = None,
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Generate .ldr from common FUN entries with series EN."""
+        """Generate .ldr from native FUN entries with series EN.
+
+        Prefer native FUN (scaling: lcnv). get_instruction_capabilities gives setup/evidence;
+        LCNV needs an initialized table and has no offline model.
+        """
         common_spec = CommonFunSpec.model_validate(spec)
         physical_types = common_fun_physical_types(common_spec)
         if physical_types and target_profile is None:
@@ -738,11 +743,11 @@ def build_server(
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
         """Compile complete Ladder IR the caller already provides into a new binary .ldr file.
 
-        Never translate a ControlSpec, SequenceSpec or SystemSpec to call this tool; use
-        generate_control_ldr, generate_sequence_ldr or generate_system_ldr. It does not design
-        recipes, resolve defaults or allocate recipe resources. generate_component_comments creates
-        only a separate comment .txt. Returns SHA-256, a resource link and warnings; validation
-        failure writes nothing and existing files are never overwritten.
+        Use generate_control_ldr/sequence/system for ControlSpec/SequenceSpec/SystemSpec.
+        Check get_instruction_capabilities before arithmetic chains; prefer matching native FUN
+        via generate_common_fun_ldr and explain fallbacks. No recipe design or resource allocation.
+        generate_component_comments creates only a separate .txt. Returns hash, link and warnings;
+        validation failure writes nothing; never overwrites.
         """
         ladder_model = Ladder.model_validate(ladder)
         return artifact_result(
@@ -1225,6 +1230,10 @@ def build_server(
                 description="Zero-based display-order network index; 0 identifies N000.",
             ),
         ],
+        io_contract: Annotated[
+            IOContract,
+            Field(description="Complete user-authorized physical X inputs and Y outputs."),
+        ],
         network: Annotated[
             dict[str, Any] | None,
             Field(
@@ -1238,11 +1247,15 @@ def build_server(
             bool,
             Field(
                 description=(
-                    "False rejects edits when unknown records prevent policy verification; true "
-                    "permits that explicit risk while still preserving untouched records."
+                    "True acknowledges missing GUI import verification; I/O, writer and "
+                    "workspace policy checks still apply. Opaque remaining networks are rejected."
                 )
             ),
         ] = False,
+        strict_writers: Annotated[
+            bool,
+            Field(description="Reject duplicate normal-coil writers; false reports conflicts."),
+        ] = True,
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
         """Edit one network in an existing .ldr and write the result to a new .ldr file.
 
@@ -1252,7 +1265,16 @@ def build_server(
         """
         network_model = Network.model_validate(network) if network is not None else None
         return artifact_result(
-            service.edit(path, output_name, operation, index, network_model, allow_unverified)
+            service.edit(
+                path,
+                output_name,
+                operation,
+                index,
+                network_model,
+                allow_unverified,
+                io_contract=io_contract,
+                strict_writers=strict_writers,
+            )
         )
 
     @mcp.resource(

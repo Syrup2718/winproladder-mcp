@@ -6,6 +6,7 @@ import json
 import pytest
 
 from winproladder_mcp.architecture import ArchitecturePolicy, architecture_report
+from winproladder_mcp.io_contract import IOContract
 from winproladder_mcp.ir import Ladder, Network
 from winproladder_mcp.server import build_server
 from winproladder_mcp.service import Service
@@ -112,6 +113,7 @@ def test_policy_reloads_and_covers_export_edit_and_direct_write(tmp_path):
             1,
             Network(condition="X0", coils=[{"address": 0}]),
             True,
+            io_contract=IOContract(inputs=["X0"], outputs=["Y0"]),
         )
     assert sorted(p.name for p in (tmp_path / "artifacts").glob("*.ldr")) == ["old.ldr"]
 

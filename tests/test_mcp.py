@@ -28,6 +28,8 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
         ):
             initialized = await session.initialize()
             assert len(initialized.instructions or "") < 700
+            assert "LCNV" in initialized.instructions
+            assert "Explain fallbacks" in initialized.instructions
             tools = (await session.list_tools()).tools
             assert sum(len(tool.description or "") for tool in tools) < 12000
             serialized_tools = json.dumps(
@@ -245,7 +247,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
                     },
                 ),
             ]:
-                if name == "generate_ldr":
+                if name in {"generate_ldr", "modify_network"}:
                     args["io_contract"] = {"inputs": ["X0", "X1"], "outputs": ["Y0"]}
                 result = await session.call_tool(name, args)
                 assert not result.isError, (name, result.content)

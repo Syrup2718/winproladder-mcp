@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from winproladder_mcp.io_contract import IOContract
 from winproladder_mcp.ir import Ladder, compile_network, decode_network, simulate
 from winproladder_mcp.layout import expressions, lower_ladder, requires_lowering, safe_ladder
 from winproladder_mcp.ldr import parse
@@ -133,6 +134,7 @@ def test_edit_uses_same_layout_without_reusing_existing_helpers(tmp_path):
         0,
         Network(condition="(X0 OR X3) AND (X1 OR X2)", coils=[{"address": 0}]),
         True,
+        io_contract=IOContract(inputs=["X0", "X1", "X2", "X3"], outputs=["Y0"]),
     )
     after = parse(Path(edited["path"]).read_bytes())
     networks = [decode_network(r.payload) for r in reversed(after.records)]
