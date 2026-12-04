@@ -10,7 +10,8 @@ export is not mistaken for verification of every generated variant.
 
 ### PDW projects
 
-- Add `rewrite_pdw_metadata` for safe project-name, section, network/component comment and paired status-page edits.
+- Add `rewrite_pdw_metadata` for safe project-name, paired status-page and existing same-count Modbus command edits, or explicit table removal.
+  Sections and network/component comments are generated through `generate_project_pdw`; metadata rewrites retain unrelated annotations and instructions.
 - Extend sampled layouts with FBs-10MC/14MC/24MC/44MN alongside 20MC/32MC/40MC/60MC.
   The 10MC/14MC/24MC profiles are PDW-only and never substitute another CPU's LDR header.
 - Edit known Modbus Master command fields without changing command count; preserve unknown fields.

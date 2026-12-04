@@ -9,7 +9,8 @@
 
 ### PDW 專案
 
-- 新增 `rewrite_pdw_metadata`；支援專案名稱、分區與網路／元件註解、成對狀態頁的安全改寫。
+- 新增 `rewrite_pdw_metadata`，安全改寫專案名稱、成對狀態頁與既有等筆數 Modbus 命令，或明確移除表格。
+  分區及網路／元件註解由 `generate_project_pdw` 生成；metadata 改寫保留無關註解與指令。
 - 擴充 FBs-10MC／14MC／24MC／44MN 版面，沿用既有 20MC／32MC／40MC／60MC；
   10MC／14MC／24MC 的 profile 僅供 PDW，不冒用其他 CPU 的 LDR header。
 - 支援既有 Modbus Master 表格的等筆數語意編輯，保留未知欄位；不支援任意表格種類或變更筆數。

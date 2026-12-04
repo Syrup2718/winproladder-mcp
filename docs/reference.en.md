@@ -94,3 +94,25 @@ LDR generation failures also provide `generation_code` and `diagnosis`, includin
 stage, Network, instruction, operands, retry condition, evidence gap, and verification levels. See
 [generation failure diagnostics](generation-diagnostics.en.md) for the exact eight-code scope and
 safe-recovery rules.
+
+## PDW workflow
+
+| Tool | When to use it |
+| --- | --- |
+| `inspect_pdw` | Inspect CPU, sections, typed coverage/unknown ranges, annotations, pages, tables and subprogram labels |
+| `generate_project_pdw` | Compile complete Ladder and an I/O contract into a compatible local template, with sections, comments, pages, existing table fields and bounded named subprograms |
+| `rewrite_pdw_metadata` | Retain instructions while changing names, pages, existing same-count Modbus commands or explicitly removing tables |
+| `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |
+| `get_pdw_artifact` | Download the new PDW |
+
+Generation and metadata rewrites default `project_name` to the output filename stem.
+For `status_pages`, omitted/null preserves, `[]` removes and a list replaces pages. For `tables`,
+omitted/null preserves and `[]` removes; a nonempty list may only edit known Modbus tables by
+`template_name` without changing transaction count. Metadata rewrites do not rebuild sections or
+network/component comments; use project generation for those. `normalize_component_names=true`
+only normalizes verified matching legacy FF padding; conflicting text is rejected.
+
+Templates and sources must be inside the configured workspace. Outputs are new files and never
+overwrite sources. See [PDW format](pdw-format.md) for CPU/profile, `subprogram=true`, LBL/RTS/END,
+status coordinates and supported modes. Distinguish GUI, offline-model and physical PLC evidence
+as described in [verification scope](verification.en.md).

@@ -33,3 +33,15 @@ WinProLadder GUI 顯示；這不是 131 個不同 FUN 編號，也不涵蓋每�
 
 精確支援範圍請看 [FUNC 支援表](supported-functions.md)，並以執行中的
 `get_instruction_capabilities` 回應為準。
+
+## v1.3.0 PDW GUI 驗證
+
+另有一份 FBs-40MC 測試專案經使用者在 WinProLadder 開啟、檢視並另存，
+再由 MCP 離線回讀比對。1,032 bytes 指令、兩個副程式連結、兩張狀態頁、
+11 筆 Modbus 命令及元件註解內容保持一致；GUI 移除隱含主程式 END 的註解，
+並重排元件註解。另存新檔保留內部專案名稱，MCP 生成時則明確設定名稱。
+
+涵蓋暫存器 PV 計時器、六種比較接 MOV、PID 接線形式、LCNV Md=0/L=1、
+M-BUS Port 1–4、M1952／M1957 控制及週排程多輸出。原始檔與截圖留在 Git 外。
+這不會把前述 131 個 Common evidence keys 全部升級為 GUI round-trip verified，
+也不代表 GUI 編譯、實體 PLC 或 PID／LCNV／通訊數值行為已驗證。

@@ -91,3 +91,23 @@ Ladder／Network IR 的工具只公開輕量 object schema，但呼叫時仍以�
 LDR 產生失敗另提供 `generation_code` 與 `diagnosis`，包含失敗階段、Network、指令、
 operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯誤的精確範圍見
 [產生失敗診斷](generation-diagnostics.md)。
+
+## PDW 工作流程
+
+| 工具 | 選擇時機 |
+| --- | --- |
+| `inspect_pdw` | 先查主機、分區、指令覆蓋／未知範圍、註解、狀態頁、表格及副程式標籤 |
+| `generate_project_pdw` | 以相容本機範本與完整 Ladder、I/O 契約生成；可指定分區、註解、狀態頁、既有表格欄位及限定具名副程式 |
+| `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有等筆數 Modbus 命令或明確移除表格 |
+| `generate_pdw` | 舊的一／兩列等長 X→Y 相容介面；一般專案使用 `generate_project_pdw` |
+| `get_pdw_artifact` | 下載新產生的 PDW |
+
+生成與 metadata 改寫的 `project_name` 省略時使用輸出檔名主體。
+`status_pages`：省略／null 保留、`[]` 移除、清單替換；`tables`：省略／null 保留、
+`[]` 移除，非空清單僅可依 `template_name` 編輯已知 Modbus 表格，筆數必須不變。
+metadata 改寫不接受分區或網路／元件註解重建；需要重建時使用專案生成工具。
+`normalize_component_names=true` 僅正規化已確認一致的舊 FF padding，不能修復互相矛盾的文字。
+
+範本與來源須在設定的 workspace 內，輸出建立新檔且不覆蓋來源。型號、profile、
+`subprogram=true`、LBL／RTS／END、狀態頁座標與模式限制詳見 [PDW 格式](pdw-format.md)。
+GUI／離線模型／實體 PLC 的證據須分開判讀，見 [驗證範圍](verification.md)。

@@ -65,11 +65,11 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `get_instruction_capabilities` | 未指定 family 時列出族群；指定後查詢詳細限制 |
 | `get_design_guide` | 設計流程、範例與 schema |
 | `get_ldr_artifact` | 下載生成的 `.ldr` |
-| `get_pdw_artifact` | 下載生成的 `.pdw`（v1.1.0 實驗功能） |
-| `inspect_pdw` | 檢查取樣主機、模組、分區與註解（v1.1.0 實驗功能） |
-| `rewrite_pdw_metadata` | 修改專案名稱與狀態頁、保留或移除表格；逐 byte 保留原程式、記憶體及其他紀錄 |
-| `generate_pdw` | 範本一／兩列 X→Y 等長替換（v1.1.0 實驗功能） |
-| `generate_project_pdw` | 共用 Ladder 編譯器，產生可變長度 PDW、分區及註解（v1.1.0 實驗功能） |
+| `get_pdw_artifact` | 下載生成或改寫的 `.pdw` |
+| `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格及指令覆蓋／未知範圍與標籤連結 |
+| `rewrite_pdw_metadata` | 修改名稱、狀態頁及既有等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可明確要求舊名稱 padding 正規化 |
+| `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
+| `generate_project_pdw` | 共用 Ladder 編譯器，依相容本機範本生成可變長度程式、分區、中文註解、狀態頁、表格與限定具名副程式 |
 | `generate_component_comments` | 產生元件註解 `.txt` |
 | `generate_control_ldr` | 單一控制配方 |
 | `generate_system_ldr` | 多個獨立配方 |

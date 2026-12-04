@@ -13,7 +13,7 @@ Failures always report `artifact_created=false` and preserve the original reques
 | `UNSUPPORTED_INSTRUCTION` | Action discriminator absent from the IR schema | Public request path |
 | `UNSUPPORTED_OPERAND` | Unsupported bank, mode, constant, span, or physical-I/O operand | Public request path |
 | `UNSUPPORTED_NETWORK_STRUCTURE` | Invalid flow structure, writer conflict, or policy-safe lowering failure | Validation/lowering path |
-| `MISSING_ENCODING_EVIDENCE` | Decode-only anchor or unresolved relocation such as CALL/JMP/TDSP | Public validation path |
+| `MISSING_ENCODING_EVIDENCE` | Decode-only anchor or unresolved relocation such as general CALL/JMP/TDSP; excludes supported named `table_call` | Public validation path |
 | `ENCODING_FAILURE` | Encoder fails after validation | Defensive gate; valid IR should not reach it |
 | `ARTIFACT_VALIDATION_FAILURE` | Emitted bytes fail decode, policy, I/O, or acceptance replay | Defensive gate |
 | `IMPORT_UNVERIFIED` | Strict Service path requires an exact GUI anchor | Strict candidate gate; ordinary MCP candidates remain explicitly unverified |
