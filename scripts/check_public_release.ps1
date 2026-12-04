@@ -36,7 +36,7 @@ if ($AllowDirty) {
     Write-Warning "Dirty-worktree override is for gate development only; do not publish this run."
 }
 
-$restrictedPath = '(?i)(^|/)(docs/research|samples|research|ghidra|ida)(/|$)|\.(ldr|exe|dll|pdf|png|jpe?g|ghidra)$'
+$restrictedPath = '(?i)(^|/)(docs/research|samples|research|ghidra|ida)(/|$)|\.(pdw|ldr|exe|dll|pdf|png|jpe?g|ghidra)$'
 $auditedBinaryAssets = @{
     "assets/banner.png" = "d62ed515ca29285d044f155d490ab3a0a260ee13f2e3e8e3fd6de5ed6d667102"
 }
@@ -109,7 +109,7 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
 if ($LASTEXITCODE -ne 0 -or $commonCount -ne "131") {
     throw "Expected 131 Common FUN evidence keys; got '$commonCount'."
 }
-Write-Output "131 Common FUN evidence keys; MCP self-check confirmed 24 tools."
+Write-Output "131 Common FUN evidence keys; MCP self-check confirmed 25 tools."
 
 if ($AllowDirty) {
     Write-Output "DEVELOPMENT GATE PASSED; NOT READY TO PUBLISH WHILE DIRTY."

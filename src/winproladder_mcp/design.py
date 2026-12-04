@@ -16,6 +16,19 @@ def native_function_guide() -> dict[str, Any]:
         "tool": "generate_common_fun_ldr",
         "tasks": [
             {
+                "task": "週排程/變數計時/比較後 MOV/PID 接線/Modbus/具名副程式",
+                "family": "connected_control",
+                "actions": [
+                    "weekly_schedule",
+                    "comparison_move",
+                    "pid_control",
+                    "modbus_master",
+                    "table_call",
+                ],
+                "tool": "generate_project_pdw",
+                "schema": "Ladder IR from get_design_guide(detail=true); not CommonFunSpec",
+            },
+            {
                 "task": "線性換算/比例縮放/兩點校正; linear scaling / calibration",
                 "family": "LCNV",
                 "actions": ["lcnv"],
@@ -77,6 +90,13 @@ def design_guide() -> dict[str, Any]:
             "default_policy": "Physical signal/output required; no automatic X/Y assignment.",
         },
         "workflow": [
+            "Connected control: Timer.preset may be a direct R/D register; comparisons occupy "
+            "its EN input. comparison_move connects comparisons to MOV; weekly_schedule has "
+            "seven distinct start/end windows and optional additional_results. comparison_select "
+            "hold+off_delay preserves forced-mode priority. pid_control and modbus_master have "
+            "codecs but no hardware execution model. table_call/RETURN/END require labelled "
+            "PDW subprogram sections; general CALL/JMP remain unsupported. M1952/M1957 mode "
+            "controls are meaningful; generic M relay aliases/helpers remain forbidden.",
             "test30: lbl target is 1..6 ASCII alphanumeric characters; longer names inferred. "
             "This does not provide arbitrary JMP/CALL targets. "
             "test27: encode_bits count is NL points 2..256, unlike DECOD bit_length. "
@@ -172,8 +192,9 @@ def design_guide() -> dict[str, Any]:
             "No runtime simulation or P; ERR wiring is supported for eligible operations; "
             "FBs-44MN-test13 exact header available.",
             "Use get_manual_reference for operand maxima, manual edition differences and RTC. "
-            "Sample addresses are not PLC maxima. RTC R4128..R4135 and M1952..M1955 are "
-            "documented, but special-register/relay binary encoding remains unsupported. "
+            "Sample addresses are not PLC maxima. RTC R4128..R4135 direct read operands "
+            "are supported; M1952 flag encoding remains subject to M-to-M policy. "
+            "RTC register writes and M1953..M1955 flag encoding are not supported. "
             "inspect_rtc_snapshot checks supplied values without PLC access. Never invent I/O "
             "or M-to-M control chains for clock setting; preserve project timer units.",
             "Unreleased test12: FDIV/FSQR via float_operation div/sqrt; FCMP via float_compare; "
@@ -190,6 +211,12 @@ def design_guide() -> dict[str, Any]:
             "Reserve the full spans. WM0 comparisons read M0..15 and cannot drive M outputs "
             "under forbid_m_to_m. Comparison-chain simulation is limited to direct R/D words; "
             "float operations still have no built-in execution simulation.",
+            "Use comparison_select for selector=forced OR (selector=gated AND gate), "
+            "weekly_window for seven numeric weekday gates AND start<=clock<end. "
+            "Both take one normal result coil and retain real native comparisons. "
+            "branch_encoding=parallel_pairs encodes 2..16 OR rows of two contacts with no helpers. "
+            "Timer.time_base is 0.01s, 0.1s or 1s; offline timing uses factory timer bands. "
+            "Weekday values are 0..6; do not invent weekday labels, overnight behavior or clocks.",
             "test10 adds exclusive_logic (xor/xnr), zone_compare and word_conversion. "
             "T operands are numeric values, not contacts. WX0/WY0 are 16-bit I/O groups; "
             "include every X0..15/Y0..15 in the contract only when that word was requested. "

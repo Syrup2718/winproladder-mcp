@@ -73,8 +73,9 @@ This prevents further drift without requiring a core refactor.
 | Instruction codecs | `*_functions.py`, `instruction_catalog.py`, `registers.py`, `peripheral.py`, `floating.py` | Validate operands and encode/decode native function payloads |
 | Offline verification | `acceptance.py`, `runtime.py`, `timing.py`, `validation_evidence.py` | Bounded simulation, executable acceptance cases, and evidence reporting |
 | LDR format | `ldr.py`, `crc.py`, `profiles.py` | Container framing, records, CRC, and supported headers |
-| PDW format | `pdw.py`, `pdw_project.py`, `pdw_modules.py` | Experimental template and project generation with separate format limits |
+| PDW format | `pdw.py`, `pdw_project.py`, `pdw_modules.py`, `pdw_tables.py` | Experimental project generation and program-preserving metadata edits with separate format limits |
 | Supporting artifacts | `component_comments.py` | CP950/Big5 component-comment exports |
+| PDW instruction inspection | `pdw_analysis.py` | Typed segmentation, label-directory evidence and policy/annotation diagnostics; called by Service |
 
 The large `ir.py` is currently both the domain schema and the instruction codec dispatcher.
 Instruction-family implementations are split into focused modules; future extraction should
@@ -116,6 +117,8 @@ direct service writes.
 the current policy, ordinary M-to-M relay copies, implicit MC relay chains, and helpers introduced
 by lowering are forbidden. Native function result/status pins are a narrow explicit exception;
 ordinary coils do not become functions through naming or placement.
+Documented M1952/M1957 hardware-mode destinations are reported separately as system flag
+controls, following the user's clarified contract. Ordinary M relay aliases remain rejected.
 
 ### File integrity
 

@@ -53,6 +53,7 @@ and source/lowered/emitted-byte validation as `generate_ldr`.
 | 100–104 | Register/table transfers and swap / 暫存器與表格搬移交換 | ✅ | ✅ | — | Direct R/D and supported constant lengths / 直接 R/D 與支援的固定長度 |
 | 105–114 | Search, compare, fill, shift, rotate, queue, stack, SORT, Z-WR | ✅ | ✅ | — | Sampled 16-bit non-P forms / 已取樣的 16 位元非 P 形式 |
 | 120–130 | Matrix logic, compare, bit read/write/shift/rotate/count / 矩陣邏輯、比較與位元操作 | ✅ | ✅ | — | Direct R/D matrices and bounded lengths / 直接 R/D 矩陣與有限長度 |
+| 150P | M-BUS | ✅ | ✅ | — | Ports 1–4, direct SR and exclusive eight-word WR; no live communication model / 埠 1–4、直接 SR 與獨占八字 WR，無實際通訊模型 |
 | 160, 161P, 162 | File register and memory pack read/write / 檔案暫存器與記憶體封包讀寫 | ✅ | ✅ | — | Sampled banks, offsets, and lengths / 已取樣 bank、offset 與長度 |
 | 170–175 | Comparison contacts / 比較接點 | ✅ | ✅ | ✅ | Register forms confirmed in first/series positions; constant Sb 0..32767 is inferred except sampled FUN175 series; exact R100 > 0 / < 100 / D1 = 1 chain is GUI-display verified; no OR form / 暫存器形式已確認首段／串聯位置；常數 Sb 0..32767 除 FUN175 串聯樣本外為 inferred；指定三段鏈已通過 GUI 顯示驗證；不支援 OR |
 | 190 | System status / 系統狀態 | ✅ | ✅ | — | Hardware-dependent extent / 範圍取決於硬體 |

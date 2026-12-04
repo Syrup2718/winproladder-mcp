@@ -50,7 +50,7 @@ def test_start_stop_scan_sequence() -> None:
 
 
 @pytest.mark.parametrize(
-    "payload", ["e0014000c101", "4fe8fd8101010392", "50028003f102", "40006001e200c100", "41"]
+    "payload", ["e0014000c101", "4fe8fd8201010392", "50028003f102", "40006001e200c100", "41"]
 )
 def test_unsupported_stays_whole_opaque(payload: str) -> None:
     assert decode_network(bytes.fromhex(payload)) is None

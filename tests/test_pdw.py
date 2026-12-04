@@ -32,6 +32,10 @@ def synthetic_template(count=1):
     raw = bytearray(TAIL_START)
     raw[: len(MAGIC)] = MAGIC
     raw[160:168] = b"FBs-60MC"
+    identity = bytes.fromhex("0100080008000000") + b"Project0FBs-60MC"
+    raw[0x100 : START - 4] = (
+        bytes.fromhex("06101800") + identity + sum(identity).to_bytes(2, "little")
+    )
     raw[START - 4 : START] = bytes.fromhex("0a1800a0")
     raw[0xA122:0xA126] = bytes.fromhex("0b180061")
     plain = bytearray(b"\xff" * SIZE)

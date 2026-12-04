@@ -10,15 +10,21 @@ from .ir import (
     BitAccess,
     Coil,
     Compare,
+    ComparisonMove,
+    ComparisonSelect,
     Counter,
     Differential,
     Divide48,
     Ladder,
+    ModbusMaster,
     Network,
+    PIDControl,
     ProcessFunction,
     TemperatureControl,
     Timer,
     UpDownCounter,
+    WeeklySchedule,
+    WeeklyWindow,
     comparison_reads,
     compile_network,
     network_coils,
@@ -29,6 +35,29 @@ from .optimize import contact_count, simplify
 
 
 def expressions(network: Network) -> list[Expr]:
+    if isinstance(network.action, ModbusMaster):
+        return [
+            parse_expression(expr)
+            for expr in (network.action.enable, network.action.pause, network.action.abort)
+        ]
+    if isinstance(network.action, PIDControl):
+        return [parse_expression(network.action.running)]
+    if isinstance(network.action, ComparisonMove):
+        return []
+    if isinstance(network.action, WeeklySchedule) or (
+        isinstance(network.block, Timer) and network.block.comparisons
+    ):
+        return []
+    if isinstance(network.action, ComparisonSelect):
+        selection = network.action
+        refs = [selection.gate]
+        if selection.off_delay is not None:
+            refs.extend(
+                [selection.off_delay, f"{selection.result.device}{selection.result.address}"]
+            )
+        return [parse_expression(ref) for ref in refs]
+    if isinstance(network.action, WeeklyWindow):
+        return [parse_expression(gate) for gate in network.action.day_gates]
     if network.empty or network.edge is not None or network.comparison_chain:
         return []
     if isinstance(network.action, ProcessFunction):
@@ -99,11 +128,11 @@ def requires_lowering(expr: Expr) -> bool:
 def needs_lowering(network: Network, index: int, expr: Expr) -> bool:
     if isinstance(network.action, ProcessFunction) and index > 0 and expr.op == "false":
         return False
-    if network.branch_encoding == "test9_or":
+    if network.branch_encoding in {"test9_or", "parallel_pairs"}:
         return False
     if isinstance(network.action, UpDownCounter) and index in {1, 2} and expr.op == "false":
         return False
-    if isinstance(network.action, PID) and index in {1, 2} and expr.op == "false":
+    if isinstance(network.action, (PID, ModbusMaster)) and index in {1, 2} and expr.op == "false":
         return False
     if (
         isinstance(
@@ -193,7 +222,7 @@ def lower_ladder(ladder: Ladder, reserved: set[int] | None = None) -> tuple[Ladd
         compile_network(original)
         first = len(output)
         network = original.model_copy(deep=True)
-        if network.branch_encoding == "test9_or":
+        if network.branch_encoding in {"test9_or", "parallel_pairs"}:
             output.append(network)
             continue
         exprs = expressions(original)
@@ -239,6 +268,10 @@ def lower_ladder(ladder: Ladder, reserved: set[int] | None = None) -> tuple[Ladd
                     network.action.enable, network.action.input_bit = map(expression_text, fixed)
                 elif isinstance(network.action, PID):
                     network.action.enable, network.action.bumpless, network.action.direction = map(
+                        expression_text, fixed
+                    )
+                elif isinstance(network.action, ModbusMaster):
+                    network.action.enable, network.action.pause, network.action.abort = map(
                         expression_text, fixed
                     )
                 else:

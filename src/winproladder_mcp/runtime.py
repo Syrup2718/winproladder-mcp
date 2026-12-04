@@ -15,13 +15,21 @@ from .ir import (
     Bitwise,
     Coil,
     Compare,
+    ComparisonContact,
+    ComparisonMove,
+    ComparisonSelect,
     Counter,
     Differential,
     ExclusiveLogic,
     Ladder,
     ProcessFunction,
+    ProgramControl,
     RegisterStep,
+    SampleFlow,
+    TableCall,
     Timer,
+    WeeklySchedule,
+    WeeklyWindow,
     WordConversion,
     ZoneCompare,
     apply_coils,
@@ -34,6 +42,12 @@ from .registers import register_span
 Scalar = Annotated[bool, Field(strict=True)] | Annotated[int, Field(strict=True)]
 State = dict[str, bool | int]
 SUPPORTED_ACTIONS = (
+    ProgramControl,
+    TableCall,
+    WeeklySchedule,
+    ComparisonMove,
+    ComparisonSelect,
+    WeeklyWindow,
     Arithmetic,
     RegisterStep,
     Bitwise,
@@ -49,7 +63,8 @@ MODEL_SCOPE = (
     "Offline scan model, not PLC emulation or GUI verification. Direct R/D words are "
     "unsigned 16-bit storage (signed interpretation for signed operations); missing words "
     "start at zero. Missing X inputs are false per scan. Timer scans use a deterministic "
-    "scan-boundary clock, default T0..T49 .01s; accumulative timers retain sub-tick "
+    "scan-boundary clock with factory bands T0..49 .01s, T50..199 .1s, T200..255 1s; "
+    "accumulative timers retain sub-tick "
     "remainder on pause. Disabled comparison flags assume M1919=0. No hardware timing, "
     "power-loss retention, loops, jumps or peripheral execution is modeled."
 )
@@ -71,6 +86,39 @@ def signed(value: int) -> int:
     return value - 65536 if value & 0x8000 else value
 
 
+def execution_order(ladder: Ladder) -> list[int]:
+    """Expand unconditional named calls; reject recursion before producing any trace."""
+    if not any(isinstance(n.action, (TableCall, ProgramControl)) for n in ladder.networks):
+        return list(range(len(ladder.networks)))
+    labels = {}
+    for i, n in enumerate(ladder.networks):
+        if isinstance(n.action, SampleFlow) and n.action.type == "lbl":
+            if n.action.target in labels:
+                raise ValueError("Duplicate subprogram label")
+            labels[n.action.target] = i
+
+    def expand(start: int, stack: tuple[str, ...], subprogram: bool) -> list[int]:
+        result: list[int] = []
+        for i in range(start, len(ladder.networks)):
+            action = ladder.networks[i].action
+            if isinstance(action, ProgramControl):
+                if (action.type == "return") != subprogram:
+                    raise ValueError("RETURN/END outside its program region")
+                return result
+            if isinstance(action, SampleFlow) and action.type == "lbl":
+                raise ValueError("Program region reached another label without RETURN/END")
+            result.append(i)
+            if isinstance(action, TableCall):
+                if action.target not in labels or action.target in stack or len(stack) >= 8:
+                    raise ValueError("Undefined, recursive or excessively nested subroutine target")
+                result.extend(expand(labels[action.target] + 1, (*stack, action.target), True))
+            if len(result) > 4096:
+                raise ValueError("Expanded scan exceeds 4096 instruction networks")
+        raise ValueError("Missing RETURN/END")
+
+    return expand(0, (), False)
+
+
 def simulate_runtime(
     ladder: Ladder,
     inputs: list[dict[str, bool]],
@@ -84,6 +132,7 @@ def simulate_runtime(
         raise ValueError(str(report["errors"]))
     if len(inputs) > 256 or len(initial) > 128:
         raise ValueError("Simulation limited to 256 scans and 128 initial devices")
+    order = execution_order(ladder)
     state = {name: check_value(name, value) for name, value in initial.items()}
     for scan in inputs:
         if len(scan) > 256:
@@ -95,16 +144,21 @@ def simulate_runtime(
     timer_keys: set[str] = set()
     for n in ladder.networks:
         a = n.action
-        if n.comparison_chain:
-            for contact in n.comparison_chain:
+        conditions = a.conditions if isinstance(a, ComparisonMove) else n.comparison_chain
+        if isinstance(n.block, Timer):
+            conditions = n.block.comparisons
+        if conditions:
+            for contact in conditions:
                 operands = [contact.sa]
                 if isinstance(contact.sb, str):
                     operands.append(contact.sb)
                 if any(not operand.startswith(("R", "D")) for operand in operands):
                     raise ValueError("Comparison-contact model supports direct R/D operands only")
         if a is not None:
-            if not isinstance(a, SUPPORTED_ACTIONS) and not (
-                isinstance(a, ProcessFunction) and a.type in SUPPORTED_PROCESS
+            if (
+                not isinstance(a, SUPPORTED_ACTIONS)
+                and not (isinstance(a, SampleFlow) and a.type == "lbl")
+                and not (isinstance(a, ProcessFunction) and a.type in SUPPORTED_PROCESS)
             ):
                 raise ValueError(f"Runtime model cannot execute {a.type}; no partial trace")
             if isinstance(a, AccumulativeTimer):
@@ -132,10 +186,12 @@ def simulate_runtime(
             if name in timer_keys:
                 raise ValueError("Timed model requires a single writer per timer/counter")
             timer_keys.add(name)
-            if b.preset > 32767:
+            if isinstance(b.preset, int) and b.preset > 32767:
                 raise ValueError("Timed model supports presets 0..32767 only")
-            if isinstance(b, Timer) and b.address > 49:
-                raise ValueError("Timed model assumes default .01s T0..T49 configuration")
+            if isinstance(b, Timer) and b.base_ms != (
+                10 if b.address < 50 else 100 if b.address < 200 else 1000
+            ):
+                raise ValueError("Timed model requires the factory timer-band configuration")
             if name in initial:
                 raise ValueError(
                     "Generated T/C blocks start reset; no initial block state supported"
@@ -150,6 +206,21 @@ def simulate_runtime(
 
     def word(name: str) -> int:
         return int(state.get(name, 0)) & 0xFFFF
+
+    def comparisons(items: list[ComparisonContact]) -> bool:
+        for contact in items:
+            left = signed(word(contact.sa))
+            right = signed(word(contact.sb)) if isinstance(contact.sb, str) else contact.sb
+            if not {
+                "eq": left == right,
+                "gt": left > right,
+                "lt": left < right,
+                "ne": left != right,
+                "ge": left >= right,
+                "le": left <= right,
+            }[contact.operation]:
+                return False
+        return True
 
     def put(name: str, value: int) -> None:
         state[name] = value & 0xFFFF
@@ -189,13 +260,47 @@ def simulate_runtime(
             if name.startswith("X"):
                 state[name] = False
         state.update(scan)
-        for i, n in enumerate(ladder.networks):
+        for i in order:
+            n = ladder.networks[i]
             if n.empty:
                 continue
             a, b = n.action, n.block
-            if n.comparison_chain:
+            if isinstance(a, TableCall):
+                values = [
+                    word(f"{a.source[0]}{int(a.source[1:]) + offset}") for offset in range(a.length)
+                ]
+                for offset, value in enumerate(values):
+                    put(f"{a.destination[0]}{int(a.destination[1:]) + offset}", value)
+                continue
+            if isinstance(a, WeeklySchedule):
+                day = signed(word(a.weekday))
+                enabled = 0 <= day < 7 and signed(word(a.starts[day])) <= signed(
+                    word(a.clock)
+                ) < signed(word(a.ends[day]))
+                coils([a.result, *a.additional_results], enabled)
+                continue
+            if isinstance(a, ComparisonSelect):
+                value = signed(word(a.selector))
+                gate = test(a.gate)
+                if a.hold:
+                    gate = (
+                        gate or bool(state.get(f"{a.result.device}{a.result.address}", False))
+                    ) and not bool(state.get(a.off_delay or "", False))
+                coils([a.result], value == a.forced_value or (value == a.gated_value and gate))
+                continue
+            if isinstance(a, WeeklyWindow):
+                day = signed(word(a.weekday))
+                enabled = 0 <= day < 7 and test(a.day_gates[day])
+                coils(
+                    [a.result],
+                    enabled
+                    and signed(word(a.start)) <= signed(word(a.clock)) < signed(word(a.end)),
+                )
+                continue
+            conditions = a.conditions if isinstance(a, ComparisonMove) else n.comparison_chain
+            if conditions:
                 power = True
-                for contact in n.comparison_chain:
+                for contact in conditions:
                     left = signed(word(contact.sa))
                     right = signed(word(contact.sb)) if isinstance(contact.sb, str) else contact.sb
                     power = (
@@ -209,13 +314,22 @@ def simulate_runtime(
                             "le": left <= right,
                         }[contact.operation]
                     )
-                coils(n.coils, power)
+                if isinstance(a, ComparisonMove):
+                    if power:
+                        put(
+                            a.destination, word(a.source) if isinstance(a.source, str) else a.source
+                        )
+                else:
+                    coils(n.coils, power)
                 continue
             if isinstance(b, Timer):
                 assert scan_ms is not None
-                enabled = test(b.enable)
+                enabled = comparisons(b.comparisons) if b.comparisons else test(b.enable)
                 elapsed[i] = elapsed.get(i, 0) + scan_ms if enabled else 0
-                power = enabled and elapsed[i] >= b.preset * 10
+                preset = word(b.preset) if isinstance(b.preset, str) else b.preset
+                if preset > 32767:
+                    raise ValueError("Timed model supports dynamic presets 0..32767 only")
+                power = enabled and elapsed[i] >= preset * b.base_ms
                 state[f"T{b.address}"] = power
             elif isinstance(b, Counter):
                 pulse, clear = test(b.pulse), test(b.clear)
@@ -355,6 +469,13 @@ def simulation_capabilities() -> dict[str, Any]:
             "compare",
             "zone_compare",
             "comparison_chain",
+            "comparison_move",
+            "comparison_select",
+            "weekly_window",
+            "weekly_schedule",
+            "table_call",
+            "return",
+            "program_end",
             "difu",
             "difd",
             "accumulative_timer",

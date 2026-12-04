@@ -25,12 +25,21 @@ from .layout import expressions, lower_ladder, memory_used, needs_lowering
 from .ldr import FOOTER, MAX_SIZE, Document, LdrError, Record, parse
 from .pdw import PdwRung, as_ladder, replace_rungs
 from .pdw import parse as parse_pdw
+from .pdw_analysis import inspect_instructions
 from .pdw_modules import select_modules
-from .pdw_project import MODEL_PROFILES, PdwSection
+from .pdw_project import (
+    MODEL_PROFILES,
+    PdwSection,
+    PdwStatusPage,
+    rename_project,
+    repair_component_name_padding,
+    rewrite_metadata,
+)
 from .pdw_project import build as build_pdw_project
 from .pdw_project import parse as parse_pdw_project
 from .profiles import default_header as default_header
 from .profiles import header_profile as header_profile
+from .runtime import execution_order
 
 
 class Service:
@@ -72,17 +81,61 @@ class Service:
             return stream.read(MAX_SIZE + 1)
 
     def inspect_pdw(self, path: str) -> dict[str, Any]:
-        project = parse_pdw_project(self.load_pdw(path))
+        project = parse_pdw_project(self.load_pdw(path), inspection=True)
         try:
-            rungs = [r.model_dump() for r in parse_pdw(project.raw).rungs]
+            rungs = [
+                r.model_dump() for r in parse_pdw(rename_project(project.raw, "Project0")).rungs
+            ]
         except ValueError:
             rungs = None
         return {
             **project.describe(),
+            "instruction_report": inspect_instructions(project, load_policy(self.root)),
             "rungs": rungs,
             "size": len(project.raw),
             "sha256": hashlib.sha256(project.raw).hexdigest(),
-            "scope": "Supported template layout only; not full-file integrity validation",
+            "scope": "Known container checks and metadata; instructions and opaque memory "
+            "are not fully validated",
+        }
+
+    def rewrite_pdw_metadata(
+        self,
+        name: str,
+        source_path: str,
+        *,
+        project_name: str | None = None,
+        status_pages: list[PdwStatusPage] | None = None,
+        tables: list[dict[str, Any]] | None = None,
+        normalize_component_names: bool = False,
+    ) -> dict[str, Any]:
+        original = self.load_pdw(source_path)
+        data = rewrite_metadata(
+            repair_component_name_padding(original) if normalize_component_names else original,
+            Path(name).stem if project_name is None else project_name,
+            status_pages=status_pages,
+            tables=tables,
+        )
+        project = parse_pdw_project(data, inspection=True)
+        target = self._new_output_path(name, ".pdw")
+        with target.open("xb") as stream:
+            stream.write(data)
+        return {
+            "path": str(target),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "source_sha256": hashlib.sha256(original).hexdigest(),
+            "format": "pdw",
+            "experimental": True,
+            "project": project.describe(),
+            "verification": {
+                "offline": "Program/other records unchanged; verified name padding normalized"
+                if normalize_component_names
+                else "Stored main and secondary memories and unrelated records unchanged",
+                "program_sha256": hashlib.sha256(project.program).hexdigest(),
+                "mcp_simulation": "not run; original instructions retained without recompilation",
+                "gui": "not verified for this artifact",
+                "real_plc": "not verified",
+            },
         }
 
     def generate_project_pdw(
@@ -98,10 +151,17 @@ class Service:
         require_acceptance: bool = False,
         module_order: list[str] | None = None,
         module_template_paths: list[str] | None = None,
+        project_name: str | None = None,
+        status_pages: list[PdwStatusPage] | None = None,
+        tables: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         template = self.load_pdw(template_path)
-        project = parse_pdw_project(template)
-        expected_profile = MODEL_PROFILES[project.model]
+        project = parse_pdw_project(template, inspection=True)
+        expected_profile = MODEL_PROFILES.get(project.model)
+        if expected_profile is None:
+            raise ValueError(
+                f"PDW model {project.model} is inspection-only; no matching Ladder profile"
+            )
         if ladder.profile != expected_profile:
             raise ValueError(f"PDW template requires ladder.profile={expected_profile}")
         if module_template_paths and module_order is None:
@@ -132,6 +192,15 @@ class Service:
         payloads = [compile_network(n) for n in lowered.networks]
         # Full-program relocation for control flow has not been verified in PDW.
         forbidden = {"jmp", "call", "for", "next", "break", "lbl", "mc", "mce"}
+        has_subprograms = bool(sections and any(section.subprogram for section in sections))
+        if has_subprograms:
+            forbidden.remove("lbl")
+            execution_order(lowered)
+        if not has_subprograms and any(
+            n.action is not None and n.action.type in {"table_call", "return", "program_end"}
+            for n in lowered.networks
+        ):
+            raise ValueError("Subroutine calls/RETURN/END require explicit subprogram sections")
         if any(n.action is not None and n.action.type in forbidden for n in lowered.networks):
             raise ValueError("PDW control-flow serialization is not verified; no file written")
         metadata = sections or [PdwSection(network_index=0, name="MAIN")]
@@ -142,8 +211,13 @@ class Service:
             [n.comment for n in lowered.networks],
             comments or [],
             module_payload,
+            status_pages,
+            tables,
         )
-        parsed = parse_pdw_project(data)
+        data = rename_project(
+            data, Path(name).stem if project_name is None else project_name, inspection=True
+        )
+        parsed = parse_pdw_project(data, inspection=True)
         networks = []
         for offset, payload in zip(offsets, payloads, strict=True):
             raw = parsed.plain[offset : offset + len(payload)]
@@ -200,6 +274,8 @@ class Service:
         rungs: list[PdwRung],
         io_contract: IOContract,
         acceptance: list[AcceptanceCase] | None = None,
+        *,
+        project_name: str | None = None,
     ) -> dict[str, Any]:
         if not 1 <= len(rungs) <= 2:
             raise ValueError("PDW supports one or two rungs only; no file written")
@@ -213,7 +289,7 @@ class Service:
             raise ValueError("PDW source acceptance failed; no file written")
         template = self.load_pdw(template_path)
         parse_pdw_project(template)
-        data = replace_rungs(template, rungs)
+        data = replace_rungs(rename_project(template, "Project0"), rungs)
         parse_pdw_project(data)
         emitted = as_ladder(list(parse_pdw(data).rungs))
         architecture = self.architecture(emitted)
@@ -223,6 +299,7 @@ class Service:
         )
         if emitted_acceptance is not None and not emitted_acceptance["passed"]:
             raise ValueError("PDW emitted acceptance failed; no file written")
+        data = rename_project(data, Path(name).stem if project_name is None else project_name)
         target = self._new_output_path(name, ".pdw")
         with target.open("xb") as stream:
             stream.write(data)
@@ -232,6 +309,7 @@ class Service:
             "sha256": hashlib.sha256(data).hexdigest(),
             "format": "pdw",
             "model": "FBs-60MC",
+            "project_name": parse_pdw_project(data).describe()["project_name"],
             "experimental": True,
             "rungs": [r.model_dump() for r in rungs],
             "io_contract": io_report,
@@ -502,6 +580,11 @@ class Service:
     ) -> dict[str, Any]:
         profile_explicit = "profile" in ladder.model_fields_set
         with generation_stage("source_validation", ladder):
+            if any(
+                n.action is not None and n.action.type in {"table_call", "program_end", "return"}
+                for n in ladder.networks
+            ):
+                execution_order(ladder)
             if require_acceptance and acceptance is None:
                 raise ValueError("Executable acceptance cases are required; no file written")
             source_acceptance = (

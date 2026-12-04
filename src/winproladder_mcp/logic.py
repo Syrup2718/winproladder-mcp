@@ -5,6 +5,10 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from .native_codec import pack_e4_join
+
+SPECIAL_M = frozenset({1936, 1938, 1952, 1957, 1960, 1962})
+
 
 @dataclass(frozen=True)
 class Expr:
@@ -18,12 +22,16 @@ def bit_address(name: str) -> int:
     if not re.fullmatch(r"[XYMTC](0|[1-9][0-9]{0,3})", name):
         raise ValueError(f"Invalid device {name!r}; use X/Y/T/C0..255 or M0..1911")
     address = int(name[1:])
+    if name[0] == "M" and address in SPECIAL_M:
+        return 0x810 + address
     if address > (1911 if name[0] == "M" else 255):
         raise ValueError(f"Device outside supported X/Y/T/C0..255 or M0..1911 range: {name}")
     return {"X": 0, "Y": 0x100, "T": 0x200, "C": 0x300, "M": 0x810}[name[0]] + address
 
 
 def device_name(value: int) -> str:
+    if value - 0x810 in SPECIAL_M:
+        return f"M{value - 0x810}"
     if 0x810 <= value <= 0xF87:
         return f"M{value - 0x810}"
     if 0 <= value <= 0x3FF:
@@ -153,6 +161,45 @@ def decode_expression(data: bytes) -> Expr:
     if stack or current is None:
         raise ValueError("Unclosed branch")
     return current
+
+
+def compile_parallel_pairs(expr: Expr) -> bytes:
+    """Native OR rows with exactly two contacts each; no relay helpers."""
+    if not (
+        expr.op == "or"
+        and 2 <= len(expr.items) <= 16
+        and all(
+            row.op == "and"
+            and len(row.items) == 2
+            and all(term.op == "contact" for term in row.items)
+            for row in expr.items
+        )
+    ):
+        raise ValueError("Parallel pairs require 2..16 OR rows of two contacts each")
+    raw = b""
+    for index, row in enumerate(expr.items):
+        raw += compile_expression(row, nested=index > 0)
+        if index:
+            raw += pack_e4_join(index, 2)
+    return raw
+
+
+def decode_parallel_pairs(data: bytes) -> Expr:
+    if len(data) < 10 or (len(data) - 4) % 6:
+        raise ValueError("Invalid parallel-pair expression length")
+    count = 1 + (len(data) - 4) // 6
+    if count > 16:
+        raise ValueError("Too many parallel-pair rows")
+    rows = [decode_expression(data[:4])]
+    for index in range(1, count):
+        pos = 4 + (index - 1) * 6
+        if data[pos] & 0xE0 != 0x60 or data[pos + 4 : pos + 6] != pack_e4_join(index, 2):
+            raise ValueError("Invalid parallel-pair load or join coordinate")
+        rows.append(decode_expression(bytes([data[pos] - 0x20]) + data[pos + 1 : pos + 4]))
+    expr = Expr("or", items=tuple(rows))
+    if compile_parallel_pairs(expr) != data:
+        raise ValueError("Parallel-pair expression does not round-trip")
+    return expr
 
 
 def expression_text(expr: Expr) -> str:

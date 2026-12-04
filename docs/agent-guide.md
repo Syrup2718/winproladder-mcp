@@ -9,6 +9,8 @@
 - 禁止無意義的 M→M relay 複製、冗餘中繼鏈、自保持／複製 SET/RESET 目的地，以及
   lowering 自動產生的 relay helper。M 控制原生 function，且該 function 產生 M 結果或
   狀態位元則允許；普通 relay rung 不會因位於 MC 內或被命名為 function 而取得例外。
+- 已確認硬體用途的 M1952（RTC 模式）及 M1957（計時器 CV 模式）可由 M 條件控制，
+  另列為 system flag control。此分類不適用一般 M relay，亦不可用這些旗標掩飾 helper 鏈。
 - 數值與步序狀態使用原生暫存器。無條件比較可產生供 Y 輸出或 timer/register EN 使用的
   M 狀態位元；不可用改名或等價 relay 鏈掩飾被禁止的設計。
 - 保留使用者現有的 I/O、極性、優先權、復歸與時間契約，不可自行增加輸入、輸出或
@@ -65,6 +67,7 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `get_ldr_artifact` | 下載生成的 `.ldr` |
 | `get_pdw_artifact` | 下載生成的 `.pdw`（v1.1.0 實驗功能） |
 | `inspect_pdw` | 檢查取樣主機、模組、分區與註解（v1.1.0 實驗功能） |
+| `rewrite_pdw_metadata` | 修改專案名稱與狀態頁、保留或移除表格；逐 byte 保留原程式、記憶體及其他紀錄 |
 | `generate_pdw` | 範本一／兩列 X→Y 等長替換（v1.1.0 實驗功能） |
 | `generate_project_pdw` | 共用 Ladder 編譯器，產生可變長度 PDW、分區及註解（v1.1.0 實驗功能） |
 | `generate_component_comments` | 產生元件註解 `.txt` |

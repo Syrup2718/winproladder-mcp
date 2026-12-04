@@ -37,11 +37,11 @@ def test_ordinary_m_max_and_policy():
     for n in [net, decoded]:
         with pytest.raises(ValueError, match="M-to-M"):
             enforce_architecture(Ladder(networks=[n]), ArchitecturePolicy(forbid_m_to_m=True))
-    for address in ["M1912", "M1952", "M2001", "M2008"]:
+    for address in ["M1912", "M1953", "M2001", "M2008"]:
         with pytest.raises(ValueError):
             bit_address(address)
     with pytest.raises(ValueError):
-        encode_register("R4128")
+        register_span("R4128", 1, writable=True)
 
 
 def test_rtc_packed_bytes_not_hhmm():

@@ -11,6 +11,7 @@ from .layout import expressions
 from .logic import contacts
 
 POLICY_FILE = ".winproladder-policy.json"
+SYSTEM_M_OUTPUTS = {"M1952": "RTC write/read mode", "M1957": "timer current-value mode"}
 
 
 class ArchitecturePolicy(BaseModel):
@@ -45,6 +46,7 @@ def load_policy(root: Path) -> ArchitecturePolicy:
 def architecture_report(ladder: Ladder, policy: ArchitecturePolicy) -> dict[str, Any]:
     violations = []
     allowed_functions = []
+    allowed_system_flags = []
     master_reads: dict[int, set[str]] = {}
     for index, network in enumerate(ladder.networks):
         if isinstance(network.action, MasterEnd):
@@ -58,13 +60,30 @@ def architecture_report(ladder: Ladder, policy: ArchitecturePolicy) -> dict[str,
             master_reads[network.action.number] = reads.copy()
         reads |= set().union(*master_reads.values()) if master_reads else set()
         if reads and writes:
-            allowed = function_m_outputs(network) if policy.allow_function_m_to_m else set()
+            function_outputs = (
+                function_m_outputs(network) if policy.allow_function_m_to_m else set()
+            )
             # A duplicate plain coil must not be hidden by a function pin of the same name.
             if network.action is not None:
-                allowed -= {f"M{c.address}" for c in network.coils if c.device == "M"}
-            if allowed:
+                function_outputs -= {f"M{c.address}" for c in network.coils if c.device == "M"}
+            system_outputs = writes & SYSTEM_M_OUTPUTS.keys()
+            allowed = function_outputs | system_outputs
+            if function_outputs:
                 allowed_functions.append(
-                    {"network": index, "reads": sorted(reads), "writes": sorted(writes & allowed)}
+                    {
+                        "network": index,
+                        "reads": sorted(reads),
+                        "writes": sorted(writes & function_outputs),
+                    }
+                )
+            if system_outputs:
+                allowed_system_flags.append(
+                    {
+                        "network": index,
+                        "reads": sorted(reads),
+                        "writes": sorted(system_outputs),
+                        "functions": {ref: SYSTEM_M_OUTPUTS[ref] for ref in sorted(system_outputs)},
+                    }
                 )
             if writes - allowed:
                 violations.append(
@@ -75,8 +94,10 @@ def architecture_report(ladder: Ladder, policy: ArchitecturePolicy) -> dict[str,
         "valid": not policy.forbid_m_to_m or not violations,
         "m_to_m_networks": violations,
         "allowed_function_m_to_m": allowed_functions,
+        "allowed_system_flag_controls": allowed_system_flags,
         "scope": "M relay copies/chains, implicit MC dependencies and compiler helpers. "
         "Native function results/status pins are allowed when allow_function_m_to_m=true; "
+        "documented M1952/M1957 hardware-mode writes are distinguished from relay copies; "
         "ordinary relay coils remain checked",
     }
 
