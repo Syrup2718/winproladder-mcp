@@ -22,3 +22,26 @@ prove GUI importability, CPU suitability, or PLC behavior.
 Original exports, vendor binaries, manuals, byte maps, addresses, and investigative notes are
 maintained outside the public repository. Public tests use synthetic containers and generated
 programs; the private interoperability suite is not a runtime dependency.
+
+## RTC source operands
+
+Direct read operands R4128..R4135 use word IDs 0x0340..0x034E in steps of two. The RTC manual
+defines their second/minute/hour/day/month/year/weekday/packed-time meanings; native descriptor
+mapping and local project operands establish serialization separately. This small read bank
+does not open other special registers or enable writes to the RTC. Existing typed instructions
+may read it when their operand form accepts direct words. Complete spans must stay within the
+bank. Offline arithmetic uses caller-supplied register snapshots and does not advance a clock
+or assume RTC hardware is present.
+
+## Bounded native schedule layouts
+
+`comparison_select` encodes selector=forced OR (selector=gated AND gate) using two F170
+constant comparisons and one normal bit contact. `weekly_window` encodes seven weekday
+equality/gate branches followed by start<=clock<end comparisons. Both have one normal result
+coil. Reserved comparison layout markers are not user M devices. These parameterized forms
+do not enable arbitrary mixed comparison graphs, overnight windows or RTC writes.
+
+`branch_encoding=parallel_pairs` supports 2..16 OR rows with two contacts each, using explicit
+native row/column joins without relay helpers; coil and Timer networks are supported.
+Timer opcodes FD80/FD81/FDBE carry the declared .01s/.1s/1s forms. Offline timing accepts only
+matching factory bands T0..49/T50..199/T200..255; project-specific allocation is not inferred.

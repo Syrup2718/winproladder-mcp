@@ -53,19 +53,20 @@
 
 ### 最新版本
 
-目前版本為 **v1.2.2**，提供 24 個 MCP tools，修正修改網路的 I/O／writer 檢查、
-離線數值模擬及原生 FUN 選用引導。`modify_network` 現在必須提供 `io_contract`，
-且 `strict_writers` 預設為 `true`。參數化 `generate_common_fun_ldr` 仍涵蓋
-131 個 Common FUN evidence keys。這些 evidence keys
-不代表所有 FUN、operand 或 mode 均已完整驗證；已發布內容與下載請見
-[Releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest) 與
-[CHANGELOG](docs/project/CHANGELOG.md)。
+目前版本為 **v1.3.0**，提供 25 個 MCP tools。本版完善本機範本 `.pdw` 的分析、
+生成與安全改寫，新增狀態頁、通訊表格欄位編輯、具名副程式連結及專案名稱管理；
+並擴充原生計時、PID、M-BUS、比較接 MOV 與週排程形式。
+`generate_common_fun_ldr` 仍提供 131 個 Common FUN evidence keys。
+已發布內容與下載請見 [Releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest)
+與 [CHANGELOG](docs/project/CHANGELOG.md)。
 
-### Experimental features
+### PDW 範圍與驗證
 
-[`.pdw` 專案產生器](docs/pdw-format.md)仍屬實驗功能。它使用本機
-FBs-20MC／32MC／40MC／60MC 範本，支援共用 Ladder 編譯、可變長度程式、分區、
-中文註解與已有模組紀錄的保留／選用，但仍有格式及指令驗證限制。
+[`.pdw` 專案產生器](docs/pdw-format.md)使用使用者提供的本機相容範本，支援
+FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 與 44MN 的已驗證版面。
+測試專案已由使用者在 WinProLadder 開啟、檢視及另存；另存後指令 bytes、
+副程式連結、狀態頁與通訊表格保持一致。這些證據只涵蓋測試過的形式，
+不代表全部指令、CPU、版本或實體 PLC 執行均已驗證。範本不隨專案散布。
 
 ### 查詢目前 server
 

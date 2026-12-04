@@ -14,12 +14,15 @@ def register_bank(name: str) -> tuple[int, int, int]:
         return address, 3840, 3903
     if name[0] == "R" and address <= 3967:
         return address, 3904, 3967
+    if name[0] == "R" and 4128 <= address <= 4135:
+        return address, 4128, 4135
     if name[0] == "R" and 5000 <= address <= 8071:
         return address, 5000, 8071
     if name[0] == "D" and address <= 4095:
         return address, 0, 4095
     raise ValueError(
-        "Supported inferred banks: R0..3839, R3840..3903, R3904..3967, R5000..8071, D0..4095"
+        "Supported banks: R0..3839, R3840..3903, R3904..3967, read-only RTC R4128..4135, "
+        "R5000..8071, D0..4095"
     )
 
 
@@ -29,6 +32,8 @@ def register_span(name: str, count: int, *, writable: bool = False) -> set[str]:
         raise ValueError(f"Register span {name}+{count} crosses a supported bank boundary")
     if writable and name.startswith("R") and low == 3840:
         raise ValueError("R3840..R3903 is an input register bank, not a writable destination")
+    if writable and low == 4128 and name.startswith("R"):
+        raise ValueError("RTC register write serialization is not implemented; read operands only")
     return {f"{name[0]}{i}" for i in range(address, address + count)}
 
 
@@ -42,6 +47,8 @@ def encode_register(name: str) -> bytes:
         value = 0x100 + 2 * (address - 3840)
     elif low == 3904:
         value = 0x180 + 2 * (address - 3904)
+    elif low == 4128:
+        value = 0x340 + 2 * (address - 4128)
     else:
         value = 0xA00 + 2 * address
     return value.to_bytes(2, "big")
@@ -57,6 +64,8 @@ def decode_register(raw: bytes) -> str:
         return f"R{3840 + (value - 0x100) // 2}"
     if 0x180 <= value <= 0x1FE:
         return f"R{3904 + (value - 0x180) // 2}"
+    if 0x340 <= value <= 0x34E:
+        return f"R{4128 + (value - 0x340) // 2}"
     if 0xA00 <= value <= 0x27FE:
         return f"R{(value - 0xA00) // 2}"
     if 0x2800 <= value <= 0x3FFE:

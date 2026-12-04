@@ -6,7 +6,13 @@
 
 This page summarizes the public capabilities and boundaries of the current source. For exact schemas and operand restrictions, use `get_capabilities` and `get_instruction_capabilities`; omit `family` to list the available instruction families.
 
-v1.1.0 added experimental template-based PDW inspection and generation. The project generator shares the Ladder compiler and supports variable-length programs, sections, CP950 comments, and preservation or selection of local module records. FUNC199 is opaque inspection only; PDW control-flow generation is rejected. See the [PDW scope and limitations](../pdw-format.md). No vendor or customer project templates are distributed with this repository.
+v1.3.0 supports local-template PDW inspection, generation and program-preserving metadata
+rewrites, including project names, sections, CP950 comments, status pages, existing
+communication-table fields and linked named subprograms. Sampled CPU layouts cover
+FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN with compatible user-supplied templates.
+Named calls are limited to the supported parameter-copy/call form; general control flow and
+FUNC199 remain restricted. See the [PDW scope and limitations](../pdw-format.md).
+No vendor or customer templates are distributed.
 
 ## Outputs
 
@@ -46,7 +52,7 @@ Supported forms are grouped as follows:
 | Memory and status | FUN160–162 and FUN190 |
 | Comparison contacts and floating point | FUN170–175 and FUN200–220 |
 
-Support applies only to the documented operand combinations and modes. Unlisted D/P forms, indirect addressing, CPU-specific variants, and other combinations are not implied. CALL is decode-only; JMP generation remains strictly restricted.
+Support applies only to the documented operand combinations and modes. Unlisted D/P forms, indirect addressing, CPU-specific variants, and other combinations are not implied. Named parameter-copy/CALL with explicit subprogram sections is supported; general CALL/JMP forms remain restricted.
 
 See the [supported FUNC table](../supported-functions.md) for instruction numbers and high-level status. Use `get_instruction_capabilities` for exact operands, modes, limits, and evidence.
 
@@ -74,11 +80,11 @@ Workspace rules are defined by `.winproladder-policy.json`; this repository enab
 
 ## MCP tools
 
-The current source provides 24 tools in five groups:
+The current source provides 25 tools in five groups:
 
 - Generation: `generate_common_fun_ldr`, `generate_control_ldr`, `generate_sequence_ldr`, `generate_system_ldr`, `generate_ldr`, `generate_component_comments`
 - Validation: `validate_ladder`, `simulate_ladder`
-- PDW (experimental): `inspect_pdw`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
+- PDW (experimental): `inspect_pdw`, `rewrite_pdw_metadata`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
 - Reading and modification: `inspect_ldr`, `read_ldr`, `analyze_ldr`, `compare_ldr`, `modify_network`, `export_ldr`, `get_ldr_artifact`
 - Help and discovery: `get_capabilities`, `get_design_guide`, `get_instruction_capabilities`, `get_manual_reference`, `inspect_rtc_snapshot`
 

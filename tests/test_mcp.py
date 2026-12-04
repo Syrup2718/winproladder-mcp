@@ -60,6 +60,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
                 "get_ldr_artifact",
                 "get_pdw_artifact",
                 "inspect_pdw",
+                "rewrite_pdw_metadata",
                 "generate_pdw",
                 "generate_project_pdw",
                 "generate_component_comments",

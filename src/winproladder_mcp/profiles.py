@@ -50,17 +50,19 @@ def _build_header(model: str, metadata: str) -> bytes:
     return bytes(header)
 
 
-_HEADERS = {name: _build_header(*data) for name, data in _PROFILE_DATA.items()}
-_PROFILES = {header: name for name, header in _HEADERS.items()}
+_HEADERS: dict[str, bytes] = {name: _build_header(*data) for name, data in _PROFILE_DATA.items()}
+_PROFILES = {_HEADERS[name]: name for name in _PROFILE_DATA}
 if len(_PROFILES) != len(_HEADERS):
     raise RuntimeError("Sampled header profiles must be unique")
 
 
-def default_header(profile: HeaderProfile = "FBs-20MC") -> bytes:
+def default_header(profile: str = "FBs-20MC") -> bytes:
     try:
         return _HEADERS[profile]
     except KeyError:
-        raise ValueError("Unsupported header profile") from None
+        raise ValueError(
+            "Unsupported header profile for LDR; PDW-only CPUs require a local PDW template"
+        ) from None
 
 
 def header_profile(header: bytes) -> HeaderProfile | None:

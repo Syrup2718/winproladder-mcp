@@ -12,6 +12,8 @@ from .ir import (
     Bitwise,
     BreakLoop,
     Compare,
+    ComparisonMove,
+    ComparisonSelect,
     Differential,
     Divide48,
     ExclusiveLogic,
@@ -25,19 +27,25 @@ from .ir import (
     LinearConversion,
     MasterControl,
     MasterEnd,
+    ModbusMaster,
     Network,
     NextLoop,
     PeripheralIO,
+    PIDControl,
     ProcessFunction,
+    ProgramControl,
     RegisterOr,
     RegisterStep,
     SampleCall,
     SampleFlow,
     SumWords,
+    TableCall,
     TemperatureControl,
     Timer,
     UpDownCounter,
     Watchdog,
+    WeeklySchedule,
+    WeeklyWindow,
     WordConversion,
     ZoneCompare,
     comparison_reads,
@@ -50,6 +58,28 @@ from .registers import register_span, word_references
 
 
 def describe(network: Network) -> str:
+    if isinstance(network.action, (ProgramControl, TableCall)):
+        return f"Native program control: {network.action.model_dump()}"
+    if isinstance(network.action, ModbusMaster):
+        return f"FUN150 Modbus master: {network.action.model_dump()}"
+    if isinstance(network.action, PIDControl):
+        return f"Connected native PID/control: {network.action.model_dump()}"
+    if isinstance(network.action, ComparisonMove):
+        return f"Comparison contacts enable MOV: {network.action.model_dump()}"
+    if isinstance(network.action, WeeklySchedule):
+        return f"Seven day-specific schedule windows: {network.action.model_dump()}"
+    if isinstance(network.action, ComparisonSelect):
+        selection = network.action
+        return (
+            f"Native comparison selection: {selection.selector}={selection.forced_value} OR "
+            f"({selection.selector}={selection.gated_value} AND {selection.gate})"
+        )
+    if isinstance(network.action, WeeklyWindow):
+        w = network.action
+        return (
+            f"Native weekday/window: {w.weekday}=0..6 selected by {w.day_gates}; "
+            f"{w.start} <= {w.clock} < {w.end}"
+        )
     if isinstance(network.action, ProcessFunction):
         return f"Native {network.action.type}: {network.action.model_dump(exclude_none=True)}"
     if isinstance(
@@ -200,7 +230,12 @@ def describe(network: Network) -> str:
         return (
             f"Timer T{block.address}: assumed base={block.time_base}, "
             f"preset={block.preset} ticks, "
-            + (f"nominal_duration={block.preset * 10} ms, " if block.address < 50 else "")
+            + (
+                f"nominal_duration={block.preset * block.base_ms} ms, "
+                if isinstance(block.preset, int)
+                and (block.address < 50 or block.time_base != "0.01s")
+                else ""
+            )
             + f"EN={block.enable}"
             + (f"; TUP -> {outputs}" if outputs else "; TUP unconnected")
         )
@@ -237,10 +272,16 @@ def timer_settings(networks: list[tuple[int, Network | None]]) -> dict[str, Any]
         {
             "network_index": index,
             "device": f"T{network.block.address}",
-            "preset_ticks": network.block.preset,
-            "assumed_time_base_ms": 10 if network.block.address < 50 else None,
-            "nominal_duration_ms": network.block.preset * 10
-            if network.block.address < 50
+            "preset_ticks": network.block.preset if isinstance(network.block.preset, int) else None,
+            "preset_register": network.block.preset
+            if isinstance(network.block.preset, str)
+            else None,
+            "assumed_time_base_ms": network.block.base_ms
+            if network.block.address < 50 or network.block.time_base != "0.01s"
+            else None,
+            "nominal_duration_ms": network.block.preset * network.block.base_ms
+            if isinstance(network.block.preset, int)
+            and (network.block.address < 50 or network.block.time_base != "0.01s")
             else None,
         }
         for index, network in networks
@@ -250,7 +291,7 @@ def timer_settings(networks: list[tuple[int, Network | None]]) -> dict[str, Any]
         return None
     return {
         "configuration_verified": False,
-        "scope": "Assumes destination T0..T49 use .01S (10 ms) time base; "
+        "scope": "Uses declared .01S/.1S/1S time bases; default T0..T49 assumes .01S (10 ms); "
         "destination project configuration is not verified from this LDR.",
         "formula": "nominal_duration_ms = preset_ticks * time_base_ms",
         "accumulative_timers": accumulative,
@@ -342,6 +383,56 @@ def device_references(networks: list[tuple[int, Network | None]]) -> dict[str, A
                 reads |= {network.action.sa, network.action.sb}
                 if isinstance(network.action, Compare):
                     reads |= contacts(parse_expression(network.action.unsigned_when))
+        elif isinstance(network.action, TableCall):
+            reads = register_span(network.action.source, network.action.length)
+        elif isinstance(network.action, ModbusMaster):
+            mbus = network.action
+            reads = (
+                {mbus.source}
+                | set().union(
+                    *(
+                        contacts(parse_expression(expr))
+                        for expr in (mbus.enable, mbus.pause, mbus.abort)
+                    )
+                )
+                | register_span(mbus.work, 8)
+            )
+        elif isinstance(network.action, PIDControl):
+            pid_control = network.action
+            reads = {
+                pid_control.mode_register,
+                pid_control.running,
+                pid_control.interval,
+                pid_control.command,
+            }
+            reads |= (
+                register_span(pid_control.setting, 8)
+                | register_span(pid_control.parameters, 7)
+                | register_span(pid_control.work, 5)
+            )
+        elif isinstance(network.action, WeeklySchedule):
+            reads = comparison_reads(network)
+        elif isinstance(network.action, ComparisonMove):
+            reads = comparison_reads(network)
+            if isinstance(network.action.source, str):
+                reads.add(network.action.source)
+        elif isinstance(network.action, (ComparisonSelect, WeeklyWindow)):
+            gates = (
+                [network.action.gate]
+                if isinstance(network.action, ComparisonSelect)
+                else network.action.day_gates
+            )
+            if (
+                isinstance(network.action, ComparisonSelect)
+                and network.action.off_delay is not None
+            ):
+                gates.extend(
+                    [
+                        network.action.off_delay,
+                        f"{network.action.result.device}{network.action.result.address}",
+                    ]
+                )
+            reads = comparison_reads(network) | set(gates)
         elif network.comparison_chain:
             reads = comparison_reads(network)
         elif network.action is not None:
@@ -355,7 +446,9 @@ def device_references(networks: list[tuple[int, Network | None]]) -> dict[str, A
             else:
                 reads = set()
         elif isinstance(network.block, Timer):
-            reads = contacts(parse_expression(network.block.enable))
+            reads = contacts(parse_expression(network.block.enable)) | comparison_reads(network)
+            if isinstance(network.block.preset, str):
+                reads.add(network.block.preset)
         elif network.block is not None:
             reads = contacts(parse_expression(network.block.pulse)) | contacts(
                 parse_expression(network.block.clear)
@@ -380,6 +473,8 @@ def device_references(networks: list[tuple[int, Network | None]]) -> dict[str, A
                     | a16.work_devices()
                     | {a16.destination, "D4005"}
                 )
+                if isinstance(a16.interval, str):
+                    reads.add(a16.interval)
             elif isinstance(a16, HighSpeedCounter) and a16.type == "hsctr":
                 reads.add(f"{a16.counter}.CV")
         if isinstance(network.action, IntegerFunction):
@@ -440,6 +535,22 @@ def device_references(networks: list[tuple[int, Network | None]]) -> dict[str, A
             )
         elif isinstance(network.action, Watchdog):
             writes.add("WDT.setting" if network.action.type == "wdt" else "WDT.elapsed")
+        if isinstance(network.action, TableCall):
+            writes |= register_span(
+                network.action.destination, network.action.length, writable=True
+            )
+        if isinstance(network.action, ModbusMaster):
+            writes |= register_span(network.action.work, 8, writable=True)
+        if isinstance(network.action, PIDControl):
+            pid_control = network.action
+            writes |= {pid_control.destination, pid_control.command, pid_control.output}
+            writes |= (
+                register_span(pid_control.setting, 8)
+                | register_span(pid_control.parameters, 7)
+                | register_span(pid_control.work, 5)
+            )
+        if isinstance(network.action, ComparisonMove):
+            writes.add(network.action.destination)
         if isinstance(network.action, PeripheralIO):
             per = network.action
             writes |= per.output_devices() | per.destination_devices() | per.work_devices()

@@ -31,6 +31,8 @@ def module_template(model="FBs-40MC", payload=None):
     project = parse(synthetic_template())
     prefix = bytearray(project.raw[:TAIL_START])
     prefix[160:176] = model.encode("ascii").ljust(16, b"\0")
+    identity = bytes.fromhex("0100080008000000") + b"Project0" + model.encode("ascii")
+    prefix[0x104:0x11E] = identity + sum(identity).to_bytes(2, "little")
     modules = fake_module("FBs-TESTA") + fake_module("FBs-TESTB", 9) if payload is None else payload
     records = [
         Record(r.tag, modules, r.checksum) if r.tag == 0x1040 else r for r in project.records
@@ -69,6 +71,44 @@ def test_select_order_duplicates_and_exact_parameters():
         raw, [bytes.fromhex("4000c100")], [PdwSection(network_index=0, name="AREA")], [""], [], b""
     )
     assert parse(removed).describe()["modules"] == []
+
+
+@pytest.mark.parametrize("model", ["FBs-10MC", "FBs-14MC", "FBs-24MC"])
+def test_pdw_only_models_generate_without_inventing_ldr_headers(tmp_path, model):
+    from winproladder_mcp.profiles import default_header
+
+    raw = module_template(model, b"")
+    (tmp_path / "template.pdw").write_bytes(raw)
+    service = Service(tmp_path)
+    assert service.inspect_pdw("template.pdw")["model"] == model
+    ladder = Ladder(profile=model, networks=[Network(empty=True)])
+    result = service.generate_project_pdw(
+        "new.pdw", "template.pdw", ladder, IOContract(inputs=[], outputs=[])
+    )
+    assert result["project"]["model"] == model
+    assert result["io_contract"]["used"] == []
+    with pytest.raises(ValueError, match="LDR"):
+        default_header(model)
+    assert (tmp_path / "template.pdw").read_bytes() == raw
+
+
+def test_44mn_service_profile_and_generation(tmp_path):
+    (tmp_path / "template.pdw").write_bytes(module_template("FBs-44MN", b""))
+    ladder = Ladder(
+        profile="FBs-44MN-test13",
+        networks=[Network(condition="X0", coils=[Coil(address=0)])],
+    )
+    result = Service(tmp_path).generate_project_pdw(
+        "new.pdw", "template.pdw", ladder, IOContract(inputs=["X0"], outputs=["Y0"])
+    )
+    assert result["project"]["model"] == "FBs-44MN"
+    with pytest.raises(ValueError, match="FBs-44MN-test13"):
+        Service(tmp_path).generate_project_pdw(
+            "bad.pdw",
+            "template.pdw",
+            ladder.model_copy(update={"profile": "FBs-20MC"}),
+            IOContract(inputs=["X0"], outputs=["Y0"]),
+        )
 
 
 def test_unknown_conflicting_and_malformed_records():
@@ -171,6 +211,7 @@ def test_module_selection_mcp(tmp_path):
             inspected = await session.call_tool("inspect_pdw", {"path": "main.pdw"})
             assert not inspected.isError, inspected.content
             assert len(inspected.structuredContent["modules"]) == 2
+            assert inspected.structuredContent["records"][0]["offset"] == TAIL_START
             result = await session.call_tool(
                 "generate_project_pdw",
                 {

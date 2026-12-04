@@ -410,13 +410,16 @@ def manual_reference() -> dict[str, Any]:
         },
         "compiler_boundary": {
             "direct_words": "R0..3839, read-only R3840..3903, R3904..3967, "
-            "R5000..8071, D0..4095; full spans checked. OR encoding is anchored by "
+            "read-only RTC R4128..4135, R5000..8071, D0..4095; full spans checked. "
+            "OR encoding is anchored by "
             "a private native export at R3904; high-bank encoding is inferred from "
             "private anchors. "
             "D capacity depends on CPU/manual edition; header alone does not validate hardware.",
             "M": "M0..1911: ordinary relay range, address extension inferred. "
             "Automatic helper allocation remains M0..255. M-to-M remains forbidden.",
-            "not_encoded": "Special M1912..2001, R3968..4167 (except peripheral R3999), "
+            "not_encoded": "Special M1912..2001 except M1936/M1938/M1952/M1957/M1960/M1962; "
+            "R3968..4167 "
+            "(except peripheral R3999 and RTC read operands R4128..4135), "
             "S and arbitrary "
             "word groups are manual-defined but not yet implemented in the binary codec.",
             "forms": "Per-instruction K/register permissions apply. FUN11 ADD supports register "
@@ -446,10 +449,14 @@ def manual_reference() -> dict[str, Any]:
             "schedule": "For daily control use hour/minute, with an explicit inclusive start "
             "and exclusive end. Overnight windows use after-start OR before-end. "
             "Do not assume weekday 0=Sunday or a century: these pages do not specify them.",
-            "policy": "Do not build M1954 -> M1952 or M self-holds. Special RTC relays are "
-            "not exempt from forbid_m_to_m. Read-only scheduling need not write the clock.",
-            "support": "Reference and supplied snapshot validation only. RTC LDR read/write "
-            "generation, hardware access and execution simulation are not implemented.",
+            "policy": "Documented M1952 RTC-mode controls are meaningful hardware operations; "
+            "ordinary M relay copies/helpers remain forbidden. Read-only scheduling need not "
+            "write the clock.",
+            "support": "Direct RTC R4128..4135 source operands can be encoded/decoded. "
+            "Offline arithmetic can use supplied snapshots; no clock advances automatically. "
+            "M1952/M1957 flags are supported; RTC register writes, other special RTC flags, "
+            "hardware access and clock emulation remain "
+            "unimplemented.",
         },
     }
 

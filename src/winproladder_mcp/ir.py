@@ -73,15 +73,17 @@ from .logic import (
     Expr,
     bit_address,
     compile_expression,
+    compile_parallel_pairs,
     contacts,
     decode_expression,
+    decode_parallel_pairs,
     device_name,
     evaluate,
     expression_text,
     negate,
     parse_expression,
 )
-from .native_codec import sample_backed_opcode
+from .native_codec import pack_e4_join, sample_backed_opcode
 from .peripheral import bit_span, decode_peripheral_word, peripheral_word, peripheral_words
 from .profiles import HeaderProfile as HeaderProfile
 from .registers import (
@@ -121,17 +123,36 @@ class Coil(Model):
 
     @model_validator(mode="after")
     def check_mode(self) -> "Coil":
+        if self.device == "M" and self.address in {1936, 1938, 1960, 1962}:
+            raise ValueError("Communication port availability relays are read-only")
         if self.mode != "normal" and self.inverted:
             raise ValueError("SET/RESET cannot also be an inverted coil")
         return self
 
 
+TIMER_CODES = {"0.01s": b"\xfd\x80", "0.1s": b"\xfd\x81", "1s": b"\xfd\xbe"}
+
+
 class Timer(Model):
     type: Literal["timer"] = "timer"
     address: Annotated[int, Field(strict=True, ge=0, le=65535)]
-    preset: Annotated[int, Field(strict=True, ge=0, le=65535)]
-    time_base: Literal["0.01s"] = "0.01s"
+    preset: Annotated[int, Field(strict=True, ge=0, le=65535)] | str
+    time_base: Literal["0.01s", "0.1s", "1s"] = "0.01s"
     enable: str = "always_on"
+    comparisons: list["ComparisonContact"] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def check_preset(self) -> "Timer":
+        if self.comparisons and self.enable not in {"TRUE", "always_on"}:
+            raise ValueError("Timer comparison contacts occupy the enable input")
+        if isinstance(self.preset, str):
+            register_span(self.preset, 1)
+            encode_register(self.preset)
+        return self
+
+    @property
+    def base_ms(self) -> int:
+        return {"0.01s": 10, "0.1s": 100, "1s": 1000}[self.time_base]
 
 
 class Counter(Model):
@@ -373,6 +394,23 @@ class ComparisonContact(Model):
         encode_comparison_word(self.sa)
         if isinstance(self.sb, str):
             encode_comparison_word(self.sb)
+        return self
+
+
+class ComparisonMove(Model):
+    """A series of native comparison contacts directly enables a word MOV."""
+
+    type: Literal["comparison_move"] = "comparison_move"
+    conditions: list[ComparisonContact] = Field(min_length=1, max_length=16)
+    source: str | Annotated[int, Field(strict=True, ge=0, le=32767)]
+    destination: str
+    native_rail: bool = False
+
+    @model_validator(mode="after")
+    def check_operands(self) -> "ComparisonMove":
+        if isinstance(self.source, str):
+            register_span(self.source, 1)
+        register_span(self.destination, 1, writable=True)
         return self
 
 
@@ -733,7 +771,7 @@ class PID(Model):
     enable: str = "TRUE"
     bumpless: str = "FALSE"
     direction: str = "TRUE"
-    interval: Annotated[int, Field(strict=True, ge=1, le=3000)]
+    interval: Annotated[int, Field(strict=True, ge=1, le=3000)] | str
     setting: str
     destination: str
     parameters: str
@@ -747,6 +785,8 @@ class PID(Model):
 
     @model_validator(mode="after")
     def check(self) -> "PID":
+        if isinstance(self.interval, str):
+            register_span(self.interval, 1)
         blocks = [
             register_span(n, size, writable=True)
             for n, size in [
@@ -763,6 +803,66 @@ class PID(Model):
                 raise ValueError("PID status outputs require normal coils")
         for expr in [self.enable, self.bumpless, self.direction]:
             parse_expression(expr)
+        return self
+
+
+class PIDControl(Model):
+    """Native PID with comparison A/M, a running input and connected output/zero MOVs."""
+
+    type: Literal["pid_control"] = "pid_control"
+    mode_register: str
+    auto_value: Annotated[int, Field(strict=True, ge=0, le=32767)] = 0
+    running: str
+    interval: str
+    setting: str
+    destination: str
+    parameters: str
+    work: str
+    command: str
+    output: str
+    direction_inverted: bool = False
+
+    @model_validator(mode="after")
+    def check(self) -> "PIDControl":
+        register_span(self.mode_register, 1)
+        bit_address(self.running)
+        PID(
+            interval=self.interval,
+            setting=self.setting,
+            destination=self.destination,
+            parameters=self.parameters,
+            work=self.work,
+        )
+        register_span(self.command, 1, writable=True)
+        register_span(self.output, 1, writable=True)
+        return self
+
+
+class ModbusMaster(Model):
+    """FUN150: port is encoded in the opcode mode, followed by SR and eight-word WR."""
+
+    type: Literal["modbus_master"] = "modbus_master"
+    port: Annotated[int, Field(strict=True, ge=1, le=4)]
+    source: str
+    work: str
+    enable: str = "TRUE"
+    pause: str = "FALSE"
+    abort: str = "FALSE"
+    active: list[Coil] = Field(default_factory=list, max_length=32)
+    error: list[Coil] = Field(default_factory=list, max_length=32)
+    done: list[Coil] = Field(default_factory=list, max_length=32)
+
+    @model_validator(mode="after")
+    def check(self) -> "ModbusMaster":
+        register_span(self.source, 1)
+        work = register_span(self.work, 8, writable=True)
+        if self.source in work:
+            raise ValueError("Modbus work area overlaps communication table")
+        for expression in (self.enable, self.pause, self.abort):
+            parse_expression(expression)
+        for coil in self.active + self.error + self.done:
+            if coil.inverted or coil.mode != "normal":
+                raise ValueError("Modbus status outputs require normal coils")
         return self
 
 
@@ -1359,6 +1459,103 @@ class ProcessFunction(Model):
         return self
 
 
+class ComparisonSelect(Model):
+    """Native F170 selection: forced equality OR gated equality; both paths compare words."""
+
+    type: Literal["comparison_select"] = "comparison_select"
+    selector: str
+    forced_value: Annotated[int, Field(strict=True, ge=0, le=32767)]
+    gated_value: Annotated[int, Field(strict=True, ge=0, le=32767)]
+    gate: str
+    result: Coil
+    hold: bool = False
+    off_delay: str | None = None
+
+    @model_validator(mode="after")
+    def check_operands(self) -> "ComparisonSelect":
+        register_span(self.selector, 1)
+        bit_address(self.gate)
+        if self.off_delay is not None:
+            bit_address(self.off_delay)
+        if self.hold != (self.off_delay is not None):
+            raise ValueError("Holding selection requires an off-delay contact")
+        bit_address(f"{self.result.device}{self.result.address}")
+        if self.result.mode != "normal" or self.result.inverted:
+            raise ValueError("Comparison result must be one normal, noninverted coil")
+        if self.forced_value == self.gated_value:
+            raise ValueError("Selection values must differ")
+        return self
+
+
+class WeeklyWindow(Model):
+    """Seven numeric weekday branches AND an inclusive-start/exclusive-end word window."""
+
+    type: Literal["weekly_window"] = "weekly_window"
+    weekday: str
+    day_gates: list[str] = Field(min_length=7, max_length=7)
+    clock: str
+    start: str
+    end: str
+    result: Coil
+
+    @model_validator(mode="after")
+    def check_operands(self) -> "WeeklyWindow":
+        for ref in (self.weekday, self.clock, self.start, self.end):
+            register_span(ref, 1)
+        for ref in self.day_gates:
+            bit_address(ref)
+        bit_address(f"{self.result.device}{self.result.address}")
+        if self.result.mode != "normal" or self.result.inverted:
+            raise ValueError("Comparison result must be one normal, noninverted coil")
+        return self
+
+
+class WeeklySchedule(Model):
+    """Seven day-specific inclusive-start/exclusive-end native comparison branches."""
+
+    type: Literal["weekly_schedule"] = "weekly_schedule"
+    weekday: str
+    clock: str
+    starts: list[str] = Field(min_length=7, max_length=7)
+    ends: list[str] = Field(min_length=7, max_length=7)
+    result: Coil
+    additional_results: list[Coil] = Field(default_factory=list, max_length=31)
+
+    @model_validator(mode="after")
+    def check_operands(self) -> "WeeklySchedule":
+        for ref in [self.weekday, self.clock, *self.starts, *self.ends]:
+            register_span(ref, 1)
+        if any(
+            coil.mode != "normal" or coil.inverted
+            for coil in [self.result, *self.additional_results]
+        ):
+            raise ValueError("Schedule requires a normal result coil")
+        return self
+
+
+class TableCall(Model):
+    """Copy a parameter block and call a named subroutine through its PDW label slot."""
+
+    type: Literal["table_call"] = "table_call"
+    source: str
+    destination: str
+    length: Annotated[int, Field(strict=True, ge=1, le=256)]
+    target: Annotated[str, Field(pattern=r"^[A-Za-z0-9]{1,6}$")]
+    relocation: Annotated[int, Field(strict=True, ge=0xA000, le=0xA7FE)] = 0xA7FE
+
+    @model_validator(mode="after")
+    def check(self) -> "TableCall":
+        register_span(self.source, self.length)
+        register_span(self.destination, self.length, writable=True)
+        if self.relocation % 2:
+            raise ValueError("Subroutine label slot must be word aligned")
+        return self
+
+
+class ProgramControl(Model):
+    type: Literal["return", "program_end"]
+
+
 class SampleCall(Model):
     """Forensic anchor only: unresolved relocation bytes, generation rejected."""
 
@@ -1390,7 +1587,7 @@ class Network(Model):
     condition: str | None = None
     edge: EdgeContact | None = None
     direct_rail: bool = False
-    branch_encoding: Literal["default", "test9_or"] = "default"
+    branch_encoding: Literal["default", "test9_or", "parallel_pairs"] = "default"
     comparison_chain: list[ComparisonContact] = Field(default_factory=list, max_length=32)
     action: (
         Annotated[
@@ -1409,6 +1606,8 @@ class Network(Model):
             | AccumulativeTimer
             | TemperatureControl
             | SampleCall
+            | TableCall
+            | ProgramControl
             | ProcessFunction
             | IntegerFunction
             | Watchdog
@@ -1416,6 +1615,8 @@ class Network(Model):
             | Divide48
             | SumWords
             | PID
+            | PIDControl
+            | ModbusMaster
             | PeripheralIO
             | ImmediateIO
             | FloatOperation
@@ -1427,7 +1628,11 @@ class Network(Model):
             | MasterControl
             | MasterEnd
             | Differential
-            | UpDownCounter,
+            | UpDownCounter
+            | ComparisonSelect
+            | ComparisonMove
+            | WeeklyWindow
+            | WeeklySchedule,
             Field(discriminator="type"),
         ]
         | None
@@ -1435,7 +1640,7 @@ class Network(Model):
 
 
 class Ladder(Model):
-    profile: HeaderProfile = "FBs-20MC"
+    profile: HeaderProfile | Literal["FBs-10MC", "FBs-14MC", "FBs-24MC"] = "FBs-20MC"
     networks: list[Network] = Field(min_length=1, max_length=1000)
     symbols: dict[str, str] = Field(default_factory=dict, max_length=512)
 
@@ -1446,14 +1651,36 @@ class UnsupportedInstruction(ValueError):
 
 def comparison_reads(network: Network) -> set[str]:
     reads: set[str] = set()
-    for c in network.comparison_chain:
+    conditions = (
+        network.action.conditions
+        if isinstance(network.action, ComparisonMove)
+        else network.comparison_chain
+    )
+    if isinstance(network.block, Timer):
+        conditions = network.block.comparisons
+    for c in conditions:
         reads |= comparison_word_references(c.sa)
         if isinstance(c.sb, str):
             reads |= comparison_word_references(c.sb)
+    if isinstance(network.action, ComparisonSelect):
+        reads.add(network.action.selector)
+    elif isinstance(network.action, WeeklyWindow):
+        a = network.action
+        reads |= {a.weekday, a.clock, a.start, a.end}
+    elif isinstance(network.action, WeeklySchedule):
+        schedule = network.action
+        reads |= {schedule.weekday, schedule.clock, *schedule.starts, *schedule.ends}
     return reads
 
 
 def network_coils(network: Network) -> list[Coil]:
+    if isinstance(network.action, WeeklySchedule):
+        return [*network.coils, network.action.result, *network.action.additional_results]
+    if isinstance(network.action, ModbusMaster):
+        modbus = network.action
+        return network.coils + modbus.active + modbus.error + modbus.done
+    if isinstance(network.action, (ComparisonSelect, WeeklyWindow, WeeklySchedule)):
+        return [*network.coils, network.action.result]
     if isinstance(network.action, ProcessFunction):
         from .process_functions import STATUS
 
@@ -1665,6 +1892,20 @@ def compile_network(network: Network) -> bytes:
                     else encode_comparison_word(c.sb)
                 )
             return result + compile_coils(network.coils)
+        if network.branch_encoding == "parallel_pairs":
+            if (
+                network.empty
+                or network.action
+                or network.edge
+                or network.direct_rail
+                or (network.block is not None and not isinstance(network.block, Timer))
+            ):
+                raise UnsupportedInstruction("Parallel pairs require a coil or Timer network")
+            compile_parallel_pairs(
+                parse_expression(network.block.enable)
+                if isinstance(network.block, Timer)
+                else network_expression(network)
+            )
         if network.branch_encoding == "test9_or":
             if (
                 network.empty
@@ -1720,6 +1961,63 @@ def compile_network(network: Network) -> bytes:
                     "Action must occupy its own network; use action.enable"
                 )
             action = network.action
+            if isinstance(action, TableCall):
+                name = action.target.encode("ascii").ljust(6, b"\0")
+                symbol = b"".join(
+                    ((name[i] << 7) | name[i + 1]).to_bytes(2, "big") for i in (0, 2, 4)
+                )
+                return (
+                    b"\x4f\xe2\xf4\xce"
+                    + encode_register(action.source)
+                    + encode_register(action.destination)
+                    + (action.length - 1).to_bytes(2, "big")
+                    + b"\xf7\x8d"
+                    + action.relocation.to_bytes(2, "big")
+                    + symbol
+                )
+            if isinstance(action, ProgramControl):
+                return b"\xf4\x8e" if action.type == "return" else b"\xff\xff"
+            if isinstance(action, WeeklySchedule):
+                result = b"\x4f\xe2"
+                for day in range(7):
+                    result += (
+                        b"\xf6\x7f\0\x1b" + encode_register(action.weekday) + day.to_bytes(2, "big")
+                    )
+                    result += (
+                        b"\xf4\x7f\0\x25"
+                        + encode_register(action.clock)
+                        + encode_register(action.starts[day])
+                    )
+                    result += (
+                        b"\xf4\x7f\0\x23"
+                        + encode_register(action.clock)
+                        + encode_register(action.ends[day])
+                    )
+                    if day:
+                        result += pack_e4_join(day, 10)
+                return (
+                    result + b"\xe2\0" + compile_coils([action.result, *action.additional_results])
+                )
+            if isinstance(action, ComparisonMove):
+                comparison = compile_network(
+                    Network(comparison_chain=action.conditions, coils=[Coil(address=0)])
+                )[:-2]
+                if action.native_rail:
+                    comparison = (
+                        b"\x4f\xe2"
+                        + comparison[:2]
+                        + (int.from_bytes(comparison[2:4], "big") + 12).to_bytes(2, "big")
+                        + comparison[4:]
+                    )
+                move_code = b"\xf5\xac" if isinstance(action.source, int) else b"\xf4\xac"
+                move_source = (
+                    action.source.to_bytes(2, "big")
+                    if isinstance(action.source, int)
+                    else encode_register(action.source)
+                )
+                return comparison + move_code + move_source + encode_register(action.destination)
+            if isinstance(action, (ComparisonSelect, WeeklyWindow)):
+                return compile_mixed_comparison(action)
             if isinstance(action, ForLoop):
                 return bytes.fromhex("f590") + action.count.to_bytes(2, "big")
             if isinstance(action, NextLoop):
@@ -1757,7 +2055,10 @@ def compile_network(network: Network) -> bytes:
                 from .integer_functions import compile_integer
 
                 return compile_integer(action)
-            if isinstance(action, (Watchdog, HighSpeedCounter, Divide48, SumWords, PID)):
+            if isinstance(
+                action,
+                (Watchdog, HighSpeedCounter, Divide48, SumWords, PID, PIDControl, ModbusMaster),
+            ):
                 from .control_functions import compile_control
 
                 return compile_control(action)
@@ -1940,16 +2241,34 @@ def compile_network(network: Network) -> bytes:
             if block.address > 255:
                 raise UnsupportedInstruction("Inferred block addresses are limited to 0..255")
             if isinstance(block, Timer):
-                result = compile_expression(parse_expression(block.enable)) + bytes.fromhex("fd80")
+                expr = parse_expression(block.enable)
+                result = (
+                    compile_parallel_pairs(expr)
+                    if network.branch_encoding == "parallel_pairs"
+                    else compile_expression(expr)
+                ) + (
+                    bytes((0xFC, TIMER_CODES[block.time_base][1]))
+                    if isinstance(block.preset, str)
+                    else TIMER_CODES[block.time_base]
+                )
+                if block.comparisons:
+                    result = (
+                        compile_network(
+                            Network(comparison_chain=block.comparisons, coils=[Coil(address=0)])
+                        )[:-2]
+                        + result[-2:]
+                    )
                 base = 0x390
             else:
                 result = compile_expression(parse_expression(block.pulse))
                 result += compile_expression(negate(parse_expression(block.clear)), nested=True)
                 result += bytes.fromhex("f940")
                 base = 0x590
-            result += block.preset.to_bytes(2, "big") + (base + 2 * block.address).to_bytes(
-                2, "big"
-            )
+            result += (
+                encode_register(block.preset)
+                if isinstance(block.preset, str)
+                else block.preset.to_bytes(2, "big")
+            ) + (base + 2 * block.address).to_bytes(2, "big")
             return result + (
                 bytes.fromhex("6ffc") + compile_coils(network.coils) if network.coils else b""
             )
@@ -1962,6 +2281,8 @@ def compile_network(network: Network) -> bytes:
         )
         if network.branch_encoding == "test9_or":
             prefix = prefix.replace(bytes.fromhex("e443"), bytes.fromhex("e422"))
+        elif network.branch_encoding == "parallel_pairs":
+            prefix = compile_parallel_pairs(network_expression(network))
         return prefix + compile_coils(network.coils)
     except ValueError as error:
         raise UnsupportedInstruction(str(error)) from error
@@ -2007,7 +2328,252 @@ def decode_status_coils(tail: bytes) -> list[list[Coil]]:
     return outputs
 
 
+def compile_mixed_comparison(action: ComparisonSelect | WeeklyWindow) -> bytes:
+    def gate(ref: str, base: int = 0x80) -> bytes:
+        word = bit_address(ref)
+        return bytes((base + (word >> 8), word & 255))
+
+    def load(ref: str, value: int) -> bytes:
+        return b"\xf6\x7f\0\x1b" + encode_register(ref) + value.to_bytes(2, "big")
+
+    # FE2/FEA are native comparison layout/result markers, never allocated M devices.
+    if isinstance(action, ComparisonSelect):
+        if action.hold:
+
+            def series(value: int) -> bytes:
+                return (
+                    b"\xf6\x7f\0\x21" + encode_register(action.selector) + value.to_bytes(2, "big")
+                )
+
+            assert action.off_delay is not None
+            return (
+                b"\x4f\xe2\xc4\0"
+                + series(action.forced_value)
+                + b"\x8f\xe3\x64\0"
+                + series(action.gated_value)
+                + gate(action.gate, 0x60)
+                + gate(f"{action.result.device}{action.result.address}", 0xA0)
+                + b"\xe2\0"
+                + gate(action.off_delay, 0x90)
+                + pack_e4_join(1, 6)
+                + compile_coils([action.result])
+            )
+        raw = b"\x4f\xe2" + load(action.selector, action.forced_value)
+        raw += b"\x8f\xe2" + load(action.selector, action.gated_value) + gate(action.gate)
+        raw += pack_e4_join(1, 5) + b"\xe2\0"
+    else:
+        raw = b"\x4f\xe2"
+        for day, ref in enumerate(action.day_gates):
+            raw += load(action.weekday, day) + gate(ref)
+            if day:
+                raw += pack_e4_join(day, 5)
+        clock = encode_register(action.clock)
+        raw += b"\xe2\0\xf4\x7f\0\x25" + clock + encode_register(action.start)
+        raw += b"\x8f\xe2\xf4\x7f\0\x23" + clock + encode_register(action.end) + b"\x8f\xea"
+    return raw + compile_coils([action.result])
+
+
+def decode_mixed_comparison(payload: bytes) -> Network | None:
+    if len(payload) == 36 and payload[:8] == b"\x4f\xe2\xc4\0\xf6\x7f\0\x21":
+        try:
+            if (
+                payload[12:20] != b"\x8f\xe3\x64\0\xf6\x7f\0\x21"
+                or payload[8:10] != payload[20:22]
+                or payload[28:30] != b"\xe2\0"
+                or payload[32:34] != pack_e4_join(1, 6)
+            ):
+                return None
+            hold_coil = decode_coils(payload[34:])[0]
+            holding = Network(
+                action=ComparisonSelect(
+                    selector=decode_register(payload[8:10]),
+                    forced_value=int.from_bytes(payload[10:12], "big"),
+                    gated_value=int.from_bytes(payload[22:24], "big"),
+                    gate=expression_text(
+                        decode_expression(bytes([payload[24] - 0x20]) + payload[25:26])
+                    ),
+                    result=hold_coil,
+                    hold=True,
+                    off_delay=device_name(((payload[30] & 15) << 8) + payload[31]),
+                )
+            )
+            if compile_network(holding) == payload:
+                return holding
+        except (ValueError, IndexError):
+            return None
+    if payload[:6] != b"\x4f\xe2\xf6\x7f\0\x1b":
+        return None
+    try:
+
+        def gate(raw: bytes) -> str:
+            if len(raw) != 2 or raw[0] & 0xF0 != 0x80:
+                raise ValueError("Unsupported comparison gate contact")
+            return device_name(((raw[0] & 15) << 8) + raw[1])
+
+        action: ComparisonSelect | WeeklyWindow
+        if len(payload) == 28:
+            if (
+                payload[10:16] != b"\x8f\xe2\xf6\x7f\0\x1b"
+                or payload[22:26] != pack_e4_join(1, 5) + b"\xe2\0"
+                or payload[6:8] != payload[16:18]
+            ):
+                return None
+            action = ComparisonSelect(
+                selector=decode_register(payload[6:8]),
+                forced_value=int.from_bytes(payload[8:10], "big"),
+                gated_value=int.from_bytes(payload[18:20], "big"),
+                gate=gate(payload[20:22]),
+                result=decode_coils(payload[26:])[0],
+            )
+        elif len(payload) == 108:
+            pos = 2
+            weekday = payload[6:8]
+            gates = []
+            for day in range(7):
+                if (
+                    payload[pos : pos + 4] != b"\xf6\x7f\0\x1b"
+                    or payload[pos + 4 : pos + 6] != weekday
+                    or int.from_bytes(payload[pos + 6 : pos + 8], "big") != day
+                ):
+                    return None
+                gates.append(gate(payload[pos + 8 : pos + 10]))
+                pos += 10
+                if day:
+                    if payload[pos : pos + 2] != pack_e4_join(day, 5):
+                        return None
+                    pos += 2
+            tail = payload[pos:]
+            if (
+                tail[:6] != b"\xe2\0\xf4\x7f\0\x25"
+                or tail[10:16] != b"\x8f\xe2\xf4\x7f\0\x23"
+                or tail[20:22] != b"\x8f\xea"
+                or tail[6:8] != tail[16:18]
+            ):
+                return None
+            action = WeeklyWindow(
+                weekday=decode_register(weekday),
+                day_gates=gates,
+                clock=decode_register(tail[6:8]),
+                start=decode_register(tail[8:10]),
+                end=decode_register(tail[18:20]),
+                result=decode_coils(tail[22:])[0],
+            )
+        else:
+            return None
+        return Network(action=action) if compile_mixed_comparison(action) == payload else None
+    except (ValueError, IndexError):
+        return None
+
+
 def decode_network(payload: bytes) -> Network | None:
+    if payload in {b"\xf4\x8e", b"\xff\xff"}:
+        return Network(
+            action=ProgramControl(type="return" if payload == b"\xf4\x8e" else "program_end")
+        )
+    if len(payload) == 20 and payload[:4] == b"\x4f\xe2\xf4\xce" and payload[10:12] == b"\xf7\x8d":
+        try:
+            chars = []
+            for i in (14, 16, 18):
+                word = int.from_bytes(payload[i : i + 2], "big")
+                chars.extend([word >> 7, word & 127])
+            call_network = Network(
+                action=TableCall(
+                    source=decode_register(payload[4:6]),
+                    destination=decode_register(payload[6:8]),
+                    length=int.from_bytes(payload[8:10], "big") + 1,
+                    target=bytes(chars).rstrip(b"\0").decode("ascii"),
+                    relocation=int.from_bytes(payload[12:14], "big"),
+                )
+            )
+            if compile_network(call_network) == payload:
+                return call_network
+        except (ValueError, UnicodeError):
+            return None
+    if (
+        186 <= len(payload) <= 248
+        and len(payload) % 2 == 0
+        and payload[:6] == b"\x4f\xe2\xf6\x7f\0\x1b"
+    ):
+        try:
+            pos = 2
+            weekday = decode_register(payload[6:8])
+            starts, ends = [], []
+            clock = decode_register(payload[14:16])
+            for day in range(7):
+                part = payload[pos : pos + 24]
+                if (
+                    part[:4] != b"\xf6\x7f\0\x1b"
+                    or part[8:12] != b"\xf4\x7f\0\x25"
+                    or part[16:20] != b"\xf4\x7f\0\x23"
+                ):
+                    raise ValueError("Schedule comparison framing")
+                if (
+                    decode_register(part[4:6]) != weekday
+                    or int.from_bytes(part[6:8], "big") != day
+                    or decode_register(part[12:14]) != clock
+                    or decode_register(part[20:22]) != clock
+                ):
+                    raise ValueError("Schedule comparison operands")
+                starts.append(decode_register(part[14:16]))
+                ends.append(decode_register(part[22:24]))
+                pos += 24
+                if day:
+                    if payload[pos : pos + 2] != pack_e4_join(day, 10):
+                        raise ValueError("Schedule join coordinate")
+                    pos += 2
+            if payload[pos : pos + 2] != b"\xe2\0":
+                raise ValueError("Schedule closing join")
+            results = decode_coils(payload[184:])
+            schedule_network = Network(
+                action=WeeklySchedule(
+                    weekday=weekday,
+                    clock=clock,
+                    starts=starts,
+                    ends=ends,
+                    result=results[0],
+                    additional_results=results[1:],
+                )
+            )
+            if compile_network(schedule_network) == payload:
+                return schedule_network
+        except (ValueError, IndexError):
+            return None
+    if (
+        14 <= len(payload) <= 136
+        and (
+            (len(payload) - 6) % 8 == 0
+            or ((len(payload) - 8) % 8 == 0 and payload[:2] == b"\x4f\xe2")
+        )
+        and payload[-6:-4] in (b"\xf4\xac", b"\xf5\xac")
+    ):
+        prefix = payload[:-6]
+        native_rail = prefix[:2] == b"\x4f\xe2"
+        if native_rail:
+            code = int.from_bytes(prefix[4:6], "big")
+            if not 0x21 <= code <= 0x26:
+                return None
+            prefix = prefix[2:4] + (code - 12).to_bytes(2, "big") + prefix[6:]
+        comparison = decode_network(prefix + b"\xc1\x00")
+        if comparison is not None and comparison.comparison_chain:
+            try:
+                move = ComparisonMove(
+                    conditions=comparison.comparison_chain,
+                    source=(
+                        int.from_bytes(payload[-4:-2], "big")
+                        if payload[-6:-4] == b"\xf5\xac"
+                        else decode_register(payload[-4:-2])
+                    ),
+                    destination=decode_register(payload[-2:]),
+                    native_rail=native_rail,
+                )
+                result = Network(action=move)
+                if compile_network(result) == payload:
+                    return result
+            except ValueError:
+                pass
+    mixed = decode_mixed_comparison(payload)
+    if mixed is not None:
+        return mixed
     from .process_functions import decode_process
 
     process = decode_process(payload)
@@ -2465,7 +3031,8 @@ def decode_network(payload: bytes) -> Network | None:
         markers = [
             i
             for i in range(0, len(payload) - 1, 2)
-            if payload[i : i + 2] in {b"\xfd\x80", b"\xf9\x40"}
+            if payload[i : i + 2]
+            in {*TIMER_CODES.values(), b"\xfc\x80", b"\xfc\x81", b"\xfc\xbe", b"\xf9\x40"}
         ]
         if markers:
             if len(markers) != 1:
@@ -2473,7 +3040,8 @@ def decode_network(payload: bytes) -> Network | None:
             i = markers[0]
             if i + 6 > len(payload):
                 return None
-            timer = payload[i : i + 2] == b"\xfd\x80"
+            timer = payload[i : i + 2] != b"\xf9\x40"
+            branch_encoding: Literal["default", "test9_or", "parallel_pairs"] = "default"
             preset = int.from_bytes(payload[i + 2 : i + 4], "big")
             offset = int.from_bytes(payload[i + 4 : i + 6], "big") - (0x390 if timer else 0x590)
             if offset < 0 or offset % 2 or offset > 510:
@@ -2483,10 +3051,31 @@ def decode_network(payload: bytes) -> Network | None:
                 return None
             coils = decode_coils(tail[2:]) if tail else []
             if timer:
+                timer_comparisons = []
+                try:
+                    timer_enable = decode_expression(payload[:i])
+                except ValueError:
+                    comparison_input = decode_network(payload[:i] + b"\xc1\0")
+                    if comparison_input is not None and comparison_input.comparison_chain:
+                        timer_comparisons = comparison_input.comparison_chain
+                        timer_enable = Expr("true")
+                    else:
+                        timer_enable = decode_parallel_pairs(payload[:i])
+                        branch_encoding = "parallel_pairs"
                 block: Timer | Counter = Timer(
                     address=offset // 2,
-                    preset=preset,
-                    enable=expression_text(decode_expression(payload[:i])),
+                    preset=decode_register(payload[i + 2 : i + 4])
+                    if payload[i] == 0xFC
+                    else preset,
+                    time_base=(
+                        "0.01s"
+                        if payload[i + 1] == 0x80
+                        else "0.1s"
+                        if payload[i + 1] == 0x81
+                        else "1s"
+                    ),
+                    enable=expression_text(timer_enable),
+                    comparisons=timer_comparisons,
                 )
             else:
                 candidates = []
@@ -2512,21 +3101,33 @@ def decode_network(payload: bytes) -> Network | None:
                     pulse=expression_text(pulse),
                     clear=expression_text(clear),
                 )
-            network = Network(block=block, coils=coils)
+            network = Network(block=block, coils=coils, branch_encoding=branch_encoding)
         else:
             split = next(
                 (i for i in range(0, len(payload) - 1, 2) if payload[i] & 0xE0 in {0xC0, 0x00}),
                 len(payload),
             )
+            prefix = payload[:split]
+            try:
+                expr = decode_parallel_pairs(prefix)
+                encoding: Literal["default", "test9_or", "parallel_pairs"] = (
+                    "test9_or" if len(expr.items) == 2 else "parallel_pairs"
+                )
+                condition = expression_text(expr)
+            except ValueError:
+                encoding = "test9_or" if b"\xe4\x22" in prefix else "default"
+                condition = (
+                    "TRUE"
+                    if prefix == b"\x4f\xeb"
+                    else expression_text(
+                        decode_expression(prefix.replace(b"\xe4\x22", b"\xe4\x43"))
+                    )
+                )
             network = Network(
-                condition="TRUE"
-                if payload[:split] == bytes.fromhex("4feb")
-                else expression_text(
-                    decode_expression(payload[:split].replace(b"\xe4\x22", b"\xe4\x43"))
-                ),
+                condition=condition,
                 coils=decode_coils(payload[split:]),
                 direct_rail=payload[:split] == bytes.fromhex("4feb"),
-                branch_encoding="test9_or" if b"\xe4\x22" in payload[:split] else "default",
+                branch_encoding=encoding,
             )
         return network if compile_network(network) == payload else None
     except (ValueError, RecursionError):

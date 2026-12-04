@@ -1,3 +1,3 @@
 """FATEK WinProLadder LDR tools and experimental PDW project generation."""
 
-__version__ = "1.2.2"
+__version__ = "1.3.0"

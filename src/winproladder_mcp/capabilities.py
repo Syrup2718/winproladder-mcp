@@ -61,14 +61,55 @@ def capabilities() -> dict[str, Any]:
         "pdw_project": {
             "tool": "generate_project_pdw",
             "inspection_tool": "inspect_pdw",
+            "record_inventory": "file offsets, sizes, checksum status and payload SHA-256",
+            "metadata_tool": "rewrite_pdw_metadata; populated instructions, both memories and "
+            "unrelated records retained byte for byte",
+            "status_pages": "paired and legacy-only inspection; CP950 names; decimal/binary/hex/"
+            "text/unsigned/float formats; native bit/word/double-word references; "
+            "null preserves exact pages, [] removes, list replaces; cached text is not live data",
+            "tables": "modern/legacy framing inspection; general connection command structure; "
+            "null preserves, [] removes; new table definitions rejected; "
+            "type 0x20000002 is communication commands, not integer values",
+            "populated_projects": "inspection of sampled main/subprogram extents and R/D "
+            "comment tables; unverified memory mappings reported; generation remains strict",
             "status": "experimental_sample_bound",
-            "models": ["FBs-20MC", "FBs-32MC", "FBs-40MC", "FBs-60MC"],
+            "models": [
+                "FBs-10MC",
+                "FBs-14MC",
+                "FBs-20MC",
+                "FBs-24MC",
+                "FBs-32MC",
+                "FBs-40MC",
+                "FBs-60MC",
+                "FBs-44MN",
+            ],
+            "pdw_only_profiles": ["FBs-10MC", "FBs-14MC", "FBs-24MC"],
+            "project_name": "explicit project_name or output filename stem; CP950, 1..100 bytes",
             "compiler": "shared Ladder IR and native instruction compiler",
             "max_program_bytes": 4094,
             "variable_network_count": True,
-            "sections": "network-indexed main sections; empty subprogram only",
+            "sections": "network-indexed main and labelled subprogram sections; subprogram=true "
+            "requires entry LBL and RETURN, main END and final empty network",
             "text": "CP950/Big5; section and network comments support CR/LF",
             "component_comments": "project table and duplicate memory updated together",
+            "register_annotations": "R0..8071 and D0..4095 annotation IDs; independent of "
+            "instruction operand support",
+            "rtc_sources": "Direct read operands R4128..4135; caller-supplied snapshots only; "
+            "no RTC register writes or clock emulation; M1952 flag codec remains policy-bound",
+            "native_schedule": "comparison_select: two constant-equality branches, one bit gate; "
+            "weekly_window: seven numeric weekday gates and start<=clock<end; "
+            "parallel_pairs: 2..16 two-contact OR rows without relay helpers. "
+            "Timer time_base accepts .01s/.1s/1s; runtime requires factory timer bands.",
+            "connected_control": "comparison_move enables MOV from comparisons, with optional "
+            "native rail. Timer preset accepts direct R/D and enable comparison contacts. "
+            "comparison_select supports hold/off_delay; weekly_schedule has seven separate "
+            "time windows. pid_control preserves connected register-interval PID/output MOVs. "
+            "modbus_master supports Port1..4, SR and eight-word WR; no communication emulation.",
+            "modbus_tables": "Decode register transactions from known M-BUS buffers; edit existing "
+            "tables using template_name+commands with unchanged count and reserved bytes; "
+            "arbitrary table creation, bit transactions and hardware parameters remain unsupported",
+            "opaque_initial_memory": "Retained only when compiled program and component records "
+            "are byte-identical to the template; changed contexts are rejected",
             "modules": {
                 "default": "preserve exact template module table",
                 "selection": "explicit order and duplicates; exact supplied local records only",
@@ -77,7 +118,9 @@ def capabilities() -> dict[str, Any]:
                 "hardware_compatibility": "not verified; no automatic I/O allocation",
             },
             "func199": "opaque inspection only; no generation or simulation",
-            "control_flow": "not verified for PDW; rejected",
+            "control_flow": "table_call copies a parameter block and calls a labelled subprogram; "
+            "validated slots in the secondary label directory are rebuilt from emitted offsets. "
+            "General JMP/CALL, loops and MC/MCE remain rejected for PDW",
             "gui_verification": "exact prior example only; new artifacts require GUI checks",
             "real_plc_verified": False,
         },
@@ -144,6 +187,26 @@ def capabilities() -> dict[str, Any]:
             "compare_ldr: aligned record changes",
         ],
         "native_functions": {
+            "connected_control": {
+                "actions": "comparison_move, comparison_select hold/off_delay, weekly_schedule, "
+                "Timer register PV/comparison EN, pid_control, modbus_master, table_call, "
+                "RETURN/END",
+                "tools": ["generate_ldr", "generate_project_pdw"],
+                "control": "Typed native mixed layouts; no helper relays. WeeklySchedule can "
+                "produce multiple actual comparison results instead of relay aliases.",
+                "timers": "Direct R/D PV; declared .01s/.1s/1s. Bounded factory-band runtime; "
+                "M1957/CV hardware behavior is not simulated.",
+                "pid": "Constant or register Ts; connected PID/output MOV layout supported; "
+                "no PID numerical simulation.",
+                "modbus": "Port1..4 encoded in mode bits, direct SR, exclusive eight-word WR; "
+                "register-table fields can be inspected and edited with unchanged template count. "
+                "No communication simulation, module-parameter edits or arbitrary table creation.",
+                "subprograms": "PDW subprogram=true sections, LBL, parameter-copy table_call, "
+                "RETURN and main END. Label slots resolve to emitted entry addresses; "
+                "no general JMP/CALL or recursion.",
+                "evidence": "Native static serializers and local user-authorized PDW bytes; "
+                "new GUI imports and real PLC behavior remain unverified.",
+            },
             "test30_functions": {
                 "actions": "file_register(160), memory_pack_write(161P), memory_pack_read(162), "
                 "system_status(190)",
@@ -377,7 +440,7 @@ def capabilities() -> dict[str, Any]:
                 "spans": "DIV48 Sa/Sb/D each 3 words; SUM N=1..511 words; "
                 "PID SR8/OR1/PR7/WR5, exclusive WR",
                 "time_units": "WDT setting=50,60,...120 in 10 ms units; "
-                "PID interval=1..3000 in 10 ms units; existing Timer contract unchanged",
+                "PID interval=1..3000 or a direct R/D interval in 10 ms units",
                 "pid_inputs": "enable means A/M; bumpless means BUM; direction means D/R; "
                 "each is an independent Boolean expression; ERR/HAL/LAL normal coils",
                 "counter_scope": "HSCTR HSC0 is sampled; HSC1..3/HSTA selector words 1..4 are "
@@ -476,8 +539,9 @@ def capabilities() -> dict[str, Any]:
                 "constant Sb=0..32767 uses the sampled F6 marker and inferred relation/position "
                 "combinations; the exact R100 > 0 / R100 < 100 / D1 = 1 chain is GUI-display "
                 "verified; "
-                "coil outputs including SET/RESET. No OR, mixed Boolean contacts, "
-                "or D/P form",
+                "coil outputs including SET/RESET. General mixed/OR forms and D/P remain "
+                "unsupported; typed comparison_select and weekly_window support bounded "
+                "native mixed branch layouts separately",
                 "comparison_operands": "Direct existing word banks plus exact WS0, WM0, C2, R5111. "
                 "All six relations accept constant Sb=0..32767 in first or series position; "
                 "only the sampled FUN175 series constant is sample-backed and the other constant "

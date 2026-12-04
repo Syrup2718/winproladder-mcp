@@ -7,12 +7,11 @@
 本頁說明目前原始碼的公開能力與邊界。精確 schema 與個別指令限制請查詢 MCP 的
 `get_capabilities` 和 `get_instruction_capabilities`；後者未指定 family 時會列出族群。
 
-v1.1.0 新增實驗工具 `inspect_pdw`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`；
-v1.1.1 納入 FBs-32MC 範本版面。新專案工具共用 Ladder 編譯器，支援本機
-FBs-20MC／32MC／40MC／60MC 的可變長度程式、
-分區、中文註解與已有模組紀錄的保留／選用；
-舊工具保留一／兩列等長替換。FUNC199 僅不透明辨識，詳見
-[PDW 範圍與驗證限制](../pdw-format.md)。
+v1.3.0 提供本機範本 PDW 檢查、生成及程式保持不變的 metadata 改寫，含專案名稱、
+分區、中文註解、狀態頁、既有通訊表格欄位與具名副程式。已支援的 CPU 版面為
+FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN，須提供相容範本。
+副程式僅限已驗證的參數區塊複製加具名呼叫形式；一般控制流程與 FUNC199 仍有限制。
+詳見 [PDW 範圍與驗證限制](../pdw-format.md)。
 
 ## 產出內容
 
@@ -52,7 +51,7 @@ FBs-20MC／32MC／40MC／60MC 的可變長度程式、
 | 記憶體與狀態 | FUN160～162、190 |
 | 比較接點與浮點 | FUN170～175、200～220 |
 
-「支援」只代表列出的 operand 與模式已有編解碼或模型。未列出的 D/P、間接定址、CPU 專用形式及其他運算元組合不會自動視為可用。CALL 目前僅解析；JMP 產生仍受嚴格限制。
+「支援」只代表列出的 operand 與模式已有編解碼或模型。未列出的 D/P、間接定址、CPU 專用形式及其他運算元組合不會自動視為可用。已支援帶參數區塊複製及明確副程式分區的具名 CALL；一般 CALL／JMP 形式仍受限制。
 
 已支援的編號與主要狀態見 [FUNC 支援表](../supported-functions.md)。精確 operand、模式與證據狀態請查詢 `get_instruction_capabilities`。
 
@@ -79,11 +78,11 @@ FBs-20MC／32MC／40MC／60MC 的可變長度程式、
 
 ## MCP 工具
 
-目前原始碼提供 24 個工具，分為五組：
+目前原始碼提供 25 個工具，分為五組：
 
 - 產生：`generate_common_fun_ldr`、`generate_control_ldr`、`generate_sequence_ldr`、`generate_system_ldr`、`generate_ldr`、`generate_component_comments`
 - 驗證：`validate_ladder`、`simulate_ladder`
-- PDW（實驗）：`inspect_pdw`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
+- PDW（實驗）：`inspect_pdw`、`rewrite_pdw_metadata`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
 - 讀取與修改：`inspect_ldr`、`read_ldr`、`analyze_ldr`、`compare_ldr`、`modify_network`、`export_ldr`、`get_ldr_artifact`
 - 說明與查詢：`get_capabilities`、`get_design_guide`、`get_instruction_capabilities`、`get_manual_reference`、`inspect_rtc_snapshot`
 

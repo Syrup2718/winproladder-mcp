@@ -6,6 +6,33 @@ This file lists only user-facing changes. Git history and automated tests retain
 details. Entries involving `.ldr` encoding still state their evidence boundary so that a single GUI
 export is not mistaken for verification of every generated variant.
 
+## 1.3.0 — 2026-12-04
+
+### PDW projects
+
+- Add `rewrite_pdw_metadata` for safe project-name, section, network/component comment and paired status-page edits.
+- Extend sampled layouts with FBs-10MC/14MC/24MC/44MN alongside 20MC/32MC/40MC/60MC.
+  The 10MC/14MC/24MC profiles are PDW-only and never substitute another CPU's LDR header.
+- Edit known Modbus Master command fields without changing command count; preserve unknown fields.
+- Add typed instruction inspection, unknown-range and annotation diagnostics, plus parameter-copy/named-CALL subprograms with LBL, RTS and rebuilt relocation slots.
+- Default project names to output filename stems, allow explicit names, and support bounded legacy component-name padding normalization.
+
+### Native instructions and policy
+
+- Extend register-PV timers, comparison-to-MOV, register-interval and connected PID, M-BUS ports 1–4,
+  comparison selection/holding and weekly schedules with multiple direct outputs. Add regression coverage for supported offline models.
+- Distinguish meaningful M1952/M1957 hardware-mode controls from meaningless relay copies while retaining source, lowered and emitted-byte policy gates.
+
+### Verification boundaries
+
+- Expose 25 MCP tools; retain 131 Common FUN evidence keys.
+- Private manual GUI evidence covers opening, displaying and saving a test project: all 1,032 instruction bytes,
+  subprogram links, status pages and communication tables survive unchanged. The GUI removes an implicit main-END comment,
+  sorts component comments and retains the internal project title during Save As.
+- Original samples, screenshots and private analysis are not distributed. General control flow, unknown encodings,
+  other table forms and hardware execution remain outside the verified scope. PID, LCNV and communication are not
+  claimed to have complete offline models; GUI compilation and physical PLC execution were not verified.
+
 ## 1.2.2 — 2026-12-01
 
 ### Compatibility changes

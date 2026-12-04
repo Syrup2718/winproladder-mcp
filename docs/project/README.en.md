@@ -37,15 +37,18 @@
 
 See the [feature overview](FEATURES.en.md) and [supported FUNC table](../supported-functions.md) for the current scope.
 
-The current version is **v1.2.2** with 24 MCP tools. It fixes edit I/O/writer checks,
-offline numeric simulation, and native FUN selection guidance. `modify_network` now requires
-`io_contract` and defaults `strict_writers` to `true`. Parameterized `generate_common_fun_ldr`
-still covers 131 Common FUN evidence keys. Evidence keys do not mean
-that every FUN, operand, or mode has been fully verified. See the
-[releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest) and
-[changelog](CHANGELOG.en.md) for released behavior and version history.
+The current version is **v1.3.0** with 25 MCP tools and 131 Common FUN evidence keys.
+It extends local-template PDW inspection, generation and safe rewriting with project names,
+status pages, communication-table field edits and linked named subprograms. Native timer,
+PID, M-BUS, comparison-to-MOV and weekly-schedule forms are expanded as well.
+See the [changelog](CHANGELOG.en.md) and [release notes](RELEASE_NOTES_1.3.0.md).
 
-v1.1.0 added an experimental [PDW project generator](../pdw-format.md) using local FBs-20MC/40MC/60MC templates; v1.1.1 integrates the supplied FBs-32MC layout. It supports variable-length programs, sections, CP950 comments, and preservation or selection of existing module records. Format and instruction restrictions remain. Update and restart the MCP server to use these tools; v1.0.0 packages do not include them.
+The [PDW generator](../pdw-format.md) supports sampled layouts for FBs-10MC/14MC/20MC/24MC/
+32MC/40MC/60MC and 44MN using compatible user-supplied local templates. A test project was
+manually opened, inspected and saved through WinProLadder; instruction bytes, subprogram
+links, status pages and communication tables survived the round trip. This evidence applies
+only to the tested forms, not every instruction, CPU, software version or physical PLC.
+Private templates and original evidence are not distributed.
 
 ## Quick installation
 

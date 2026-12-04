@@ -24,6 +24,23 @@ def test_release_version_metadata_matches():
     assert project_version == __version__ == locked.group(1)
 
 
+def test_public_release_gate_rejects_private_project_and_binary_paths():
+    root = Path(__file__).resolve().parents[1]
+    gate = (root / "scripts/check_public_release.ps1").read_text(encoding="utf-8-sig")
+    pattern = re.search(r"^\$restrictedPath = '(.+)'$", gate, re.MULTILINE)
+    assert pattern is not None
+    for path in [
+        "customer.pdw",
+        "nested/PROJECT.PDW",
+        "output.ldr",
+        "capture.png",
+        "docs/research/x.md",
+    ]:
+        assert re.search(pattern.group(1), path), path
+    for path in ["src/winproladder_mcp/pdw.py", "tests/test_pdw.py", "docs/pdw-format.md"]:
+        assert re.search(pattern.group(1), path) is None, path
+
+
 def test_release_verifier_delivers_all_recipes_and_replays_decoded_files(tmp_path):
     (tmp_path / ".winproladder-policy.json").write_text(
         '{"forbid_m_to_m":true,"allow_function_m_to_m":true}'

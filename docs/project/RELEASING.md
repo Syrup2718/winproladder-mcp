@@ -1,82 +1,52 @@
-# v1.1.1 發布紀錄
+# 發布流程
 
-v1.1.1 已於 2026-11-10 建立標籤；目前 `main` 的後續修正列在
-[CHANGELOG](CHANGELOG.md) 的「未發行」。本文件保留該版的發布步驟作維護紀錄，
-不是要求重新建立或移動既有標籤。未來版本可沿用檢查項目，但必須另行確認版本號、
-日期與發布內容。
+本流程適用於目前的 v1.3.0 發布準備。版本內容見
+[CHANGELOG](CHANGELOG.md) 與 [v1.3.0 發布說明](RELEASE_NOTES_1.3.0.md)。
+本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
-這份流程不建立 wheel、sdist 或安裝程式；GitHub Release 只使用 GitHub 依標籤產生的
-原始碼封存。v1.1.1 的發布說明採用 CHANGELOG 的同名條目，PDW 仍標為實驗功能。
+## 1. 整理與審核
 
-## 1. 確認發布提交
+確認 `git status --short`、`git diff --check` 與全部差異，保留現有工作。
+版本須在 `pyproject.toml`、`src/winproladder_mcp/__init__.py` 及 `uv.lock` 一致。
+同步中英文首頁、功能總覽、CHANGELOG、發布說明、工具數與能力限制。
 
-在專案根目錄確認目前分支、變更內容與私人檔案：
+私人 PDW、LDR、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
+只 stage 經複核的原始碼、測試、設定與文件，不使用 `git add -A`。
+遵守 [公開發布安全](../release-security.md)：發布須從隔離公開 checkout 進行，
+只移植已審核的檔案，不合併私人 Git 歷史或複製 `.git`。
 
-```bash
-git branch --show-current
-git status --short
-git diff --check
-git diff
-git ls-files '*.pdw'
+## 2. 必要檢查
+
+```powershell
+uv sync --locked
+uv run python scripts/validate.py --full
+uv run python scripts/verify_release.py --root <new-empty-directory>
 ```
 
-`git ls-files '*.pdw'` 應沒有輸出；私人 PDW 範本、產物與驗證資料不得加入 Git。
-版本資訊必須在 `pyproject.toml`、`src/winproladder_mcp/__init__.py` 與 `uv.lock`
-一致為 `1.1.1`。中英文 CHANGELOG 的日期目前是 2026-11-10；若實際發布日不同，
-標記前同步調整。
+完整驗證涵蓋 Ruff format/lint、strict mypy、測試、90% coverage、實際 stdio MCP
+self-check 與 workspace audit。另檢查發布 manifest 的狀態及逐案例產物與回讀結果。
+日誌與產物留在 Git 外或被忽略的本機目錄。
 
-提交前檢查暫存內容：
+對乾淨、已標記的公開 checkout 執行：
 
-```bash
-git add pyproject.toml uv.lock README.md src/winproladder_mcp/__init__.py tests/test_release.py docs
-git diff --cached --check
-git diff --cached --stat
-git diff --cached
-git commit -m "chore: prepare v1.1.1 release"
+```powershell
+pwsh -File scripts/check_public_release.ps1
 ```
 
-## 2. 完成發布檢查
+不得使用 `-AllowDirty` 作為發布結果，不得略過或降低任何檢查。
+遠端跨平台 CI 亦須通過；本機 Windows 檢查不能替代 Linux/macOS CI。
+GUI 開啟、GUI 另存回讀、離線模擬、GUI 編譯與實體 PLC 驗證須分別記錄。
 
-```bash
-uv sync --locked --python 3.12
-uv run ruff check .
-uv run mypy src
-uv run pytest -q
-uv run python scripts/verify_release.py --root .
-```
+## 3. 合併 main
 
-`uv sync` 只準備鎖定的開發環境，不建立可散發套件。`verify_release.py` 會在
-`artifacts/release-*` 建立新的離線證據目錄；檢查 manifest 為 `passed` 後，保留所需證據，
-但不要將產物加入 Git。測試涵蓋 MCP 子程序傳輸、解碼輸出與離線行為模型，不等於每份
-LDR／PDW 都已由 WinProLadder GUI 匯入，更不等於實體 PLC 驗證。
+在同一暫時分支完成同一任務的實作、測試及 review 修正。
+使用者授權合併後，確認遠端 main 沒有新變更，再合併已驗證的提交。
+需要獨立 CI 或 review 時建立以 main 為 base 的 PR；不可 force push、重寫歷史或刪除分支。
+合併後確認已更新的本機 main 包含該提交，再考慮清理分支；清理仍須使用者明確授權。
 
-也要確認 GitHub 上同一提交的跨平台檢查在 Windows、macOS、Linux 全數通過。
+## 4. 標籤與 GitHub Release
 
-## 3. 合併至 main
-
-若發布準備位於分支，建立以 `main` 為 base 的 Pull Request，標題可用
-`Release v1.1.1`，內容採用 CHANGELOG。檢查通過後合併並同步本機：
-
-```bash
-git switch main
-git pull --ff-only origin main
-```
-
-若直接在 `main` 準備，確認提交已推送且遠端檢查通過。不要在有未提交變更或失敗檢查時
-建立標籤。
-
-## 4. 建立版本標籤與 GitHub Release
-
-標籤必須指向已驗證的 `main` 提交。若同名標籤已存在，先確認其用途，不要覆寫或移動：
-
-```bash
-git status --short
-git log -1 --oneline
-git tag --list v1.1.1
-git tag -a v1.1.1 -m "Release v1.1.1"
-git push origin v1.1.1
-```
-
-在 GitHub Releases 選用既有 `v1.1.1` 標籤，標題填 `v1.1.1`，貼上 CHANGELOG 的
-1.1.1 內容並發布。整體版本是正式 v1.1.1，但 PDW 子功能仍須明確標示為實驗性。
-私人範本不在 repository 或 GitHub 原始碼封存內，本流程也沒有額外安裝包可上傳。
+準備版本及合併 main 與公開 Release 是不同動作。使用者要求正式發布後，
+確認 main 乾淨、發布閘門與 CI 成功，且同名標籤不存在，再建立指向已驗證 main 的
+`v1.3.0` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
+發布說明沿用本版 release notes，原始碼封存不含私人範本與驗證證據。
