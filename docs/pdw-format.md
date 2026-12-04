@@ -206,7 +206,7 @@ Other specialized tables retain opaque buffers. No BTU, positioning or module pa
 semantics are inferred from names or storage width. Initializing R/D values
 is separate from serializing a WinProLadder configuration table and remains unsupported here.
 
-`rewrite_pdw_metadata` creates a new PDW with a changed project title, status pages or explicit table removal.
+`rewrite_pdw_metadata` creates a new PDW with a changed project title, status pages, known same-count Modbus command fields or explicit table removal.
 It supports inspected populated programs without recompiling their instructions. Both stored
 memories and every unrelated tail record (including unknown records and annotations) must remain
 byte-identical after reparse. Omitted page/table arguments preserve even opaque source records.

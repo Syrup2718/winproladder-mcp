@@ -35,3 +35,17 @@ claimed for that set.
 
 See [supported FUNC instructions](supported-functions.md) and query the running server with
 `get_instruction_capabilities` for the exact current scope.
+
+## v1.3.0 PDW GUI evidence
+
+A separate FBs-40MC test project was opened, inspected and saved by the user in WinProLadder,
+then decoded and compared offline. All 1,032 instruction bytes, two subprogram links, two status
+pages, eleven Modbus commands and component-comment contents remained identical. The GUI
+removed an implicit main-END comment, reordered component comments and retained the internal
+project title during Save As; MCP generation explicitly sets the requested name.
+
+Covered forms include register-PV timers, six comparison-to-MOV relations, PID wiring,
+LCNV Md=0/L=1, M-BUS ports 1–4, M1952/M1957 controls and multi-output weekly schedules.
+Original files and screenshots remain outside Git. This does not upgrade all 131 Common evidence
+keys to GUI round-trip verified, or establish GUI compilation, physical PLC execution or
+PID/LCNV/communication numerical behavior.

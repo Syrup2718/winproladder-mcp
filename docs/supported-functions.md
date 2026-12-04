@@ -19,6 +19,7 @@ and source/lowered/emitted-byte validation as `generate_ldr`.
 
 | FUNC | Instruction / 指令 | Decode / 解析 | Generate / 產生 | Offline model / 離線模型 | Main boundary / 主要邊界 |
 | --- | --- | :---: | :---: | :---: | --- |
+| — | Ordinary Timer / 一般計時器 | ✅ | ✅ | ✅ | Constant or direct R/D PV; comparison enable; model requires matching factory timer bands / PV 為常數或直接 R/D，可接比較 EN；模型須符合出廠計時器時基區段 |
 | — | MC / MCE | ✅ | ✅ | — | Matched, non-overlapping regions / 區域必須配對且不可重疊 |
 | — | DIFU / DIFD | ✅ | ✅ | ✅ | Y/M destinations / Y、M 目的元件 |
 | — | FOR / BREAK / NEXT | ✅ | ✅ | — | Matched loop structure / 迴圈結構必須配對 |
@@ -32,7 +33,7 @@ and source/lowered/emitted-byte validation as `generate_ldr`.
 | 20–21 | BCD, BIN | ✅ | ✅ | ✅ | Sampled 16-bit forms / 已取樣的 16 位元形式 |
 | 23–24 | DIV48, SUM | ✅ | ✅ | — | Fixed multiword and length rules / 固定多字組與長度規則 |
 | 25–29 | MEAN, SQRT, NEG, ABS, EXT | ✅ | ✅ | — | Direct R/D forms; MEAN register N is sampled and constant N=2..256 is inferred / 直接 R/D；MEAN 暫存器 N 有樣本，常數 N=2..256 為 inferred |
-| 30 | PID | ✅ | ✅ | — | Sampled register layout and 10 ms units / 已取樣暫存器配置與 10 ms 單位 |
+| 30 | PID | ✅ | ✅ | — | Constant/direct R/D Ts in 10 ms units; connected `pid_control`; no numerical model / Ts 為常數或直接 R/D、單位 10 ms；支援連接式 `pid_control`，無數值執行模型 |
 | 31 | CRC16 | ✅ | ⚠️ | — | Sampled MD=1 encoding; manual marks it reserved / 僅 MD=1 取樣編碼，手冊標為保留 |
 | 32–34 | ADCNV, LCNV, MLC | ✅ | ✅ | — | ADCNV Pl=0 sampled; Pl=1 is rejected after a failed GUI probe / ADCNV Pl=0 有樣本；Pl=1 經 GUI 探測證實錯誤後已拒絕 |
 | 35–37 | XOR, XNR, ZNCMP | ✅ | ✅ | ✅ | Sampled 16-bit forms / 已取樣的 16 位元形式 |
@@ -40,7 +41,8 @@ and source/lowered/emitted-byte validation as `generate_ldr`.
 | 50–59 | BDIST, shifts, rotates, Gray/BIN, DECOD, ENCOD, 7SG | ✅ | ✅ | — | Sampled non-P forms and bounded lengths / 已取樣非 P 形式與有限長度 |
 | 60–65 | ASC, SEC, HMS, HEX, ASCII, LBL | ✅ | ✅ | — | ASCII is limited; labels are 1–6 alphanumeric characters / ASCII 有限；標籤為 1–6 位英數字 |
 | 66 | JMP | ✅ | ⚠️ | — | Exact complete sampled program only / 僅限完整且逐 byte 相同的取樣程式 |
-| 67 | CALL | ✅ | — | — | Decode-only; target relocation unresolved / 僅解析，目標重定位未解決 |
+| 67 | CALL | ✅ | ⚠️ | ⚠️ | Bounded parameter-copy `table_call` with named LBL/RTS; PDW rebuilds label slots; no general CALL support / 限參數複製加具名 LBL／RTS 的 `table_call`，PDW 重建標籤位置；非通用 CALL |
+| 68 | RTS | ✅ | ⚠️ | ⚠️ | Explicit `return` in linked named subprograms; bounded depth, no recursion / 限連結具名副程式的明確 `return`，深度有界且禁止遞迴 |
 | 74 | IMDIO | ✅ | ✅ | — | Main-unit I/O with explicit contract / 主機 I/O 且必須明確宣告契約 |
 | 76–80 | TKEY, HKEY, DSW, 7SGDL, MUXI | ✅ | ✅ | — | Explicit physical I/O and exclusive work areas / 明確實體 I/O 與獨占工作區 |
 | 81–83 | PLSO, PWM, SPD | ✅ | ✅ | — | Sampled modes and hardware-dependent outputs / 已取樣模式，輸出受硬體限制 |

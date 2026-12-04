@@ -17,7 +17,7 @@
 | `UNSUPPORTED_INSTRUCTION` | action discriminator 不在目前 IR schema | 公開請求可觸發 |
 | `UNSUPPORTED_OPERAND` | 已知指令但 bank、mode、常數、跨度或 I/O operand 不支援 | 公開請求可觸發 |
 | `UNSUPPORTED_NETWORK_STRUCTURE` | 不完整／巢狀流程、writer 衝突或無法依政策接圖 | validation／lowering 可觸發 |
-| `MISSING_ENCODING_EVIDENCE` | CALL、受限 JMP、TDSP 等只有解析錨點或 relocation 未解 | 公開 validation 可觸發 |
+| `MISSING_ENCODING_EVIDENCE` | 一般 CALL、受限 JMP、TDSP 等只有解析錨點或 relocation 未解；不含已支援的具名 `table_call` | 公開 validation 可觸發 |
 | `ENCODING_FAILURE` | 已通過 validation 後 encoder 仍失敗 | 防禦閘門；正常合法 IR 不應觸發 |
 | `ARTIFACT_VALIDATION_FAILURE` | 輸出 bytes 無法回讀、政策／I/O／acceptance 重播不一致 | 防禦閘門 |
 | `IMPORT_UNVERIFIED` | 嚴格 Service 路徑拒絕未具 exact GUI anchor 的 composition | 嚴格候選閘門；一般 MCP 候選仍明示未驗證 |
