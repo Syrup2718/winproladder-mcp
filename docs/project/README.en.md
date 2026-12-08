@@ -8,11 +8,11 @@
   <p>
     <a href="https://github.com/Syrup2718/winproladder-mcp/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=356f9e"></a>
     <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat&amp;labelColor=555&amp;color=526d82&amp;logo=python&amp;logoColor=white"></a>
-    <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=77658b"></a>
+    <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=c4a7ff"></a>
     <a href="https://tdqs.dev/reports/gutfzgq8uc"><img alt="TDQS" src="https://tdqs.dev/reports/gutfzgq8uc/badge.svg"></a>
-    <a href="https://github.com/Syrup2718/winproladder-mcp"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=956a20"></a>
+    <a href="https://github.com/Syrup2718/winproladder-mcp"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=f2cc60"></a>
   </p>
-  <p><a href="../../README.md">繁體中文</a> · <strong>English</strong></p>
+  <p><a href="../../README.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
 Connect an AI agent through MCP, describe your requirements, and generate `.ldr` ladder diagrams

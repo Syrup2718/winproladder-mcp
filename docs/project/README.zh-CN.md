@@ -1,0 +1,72 @@
+<p align="center">
+  <img src="../../assets/banner.png" alt="WinProLadder MCP" width="100%">
+</p>
+
+<div align="center">
+  <h1>WinProLadder MCP</h1>
+  <p>让 AI 将控制需求转成 WinProLadder 梯形图与项目文件</p>
+  <p>
+    <a href="https://github.com/Syrup2718/winproladder-mcp/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=356f9e"></a>
+    <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat&amp;labelColor=555&amp;color=526d82&amp;logo=python&amp;logoColor=white"></a>
+    <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=c4a7ff"></a>
+    <a href="https://tdqs.dev/reports/gutfzgq8uc"><img alt="TDQS" src="https://tdqs.dev/reports/gutfzgq8uc/badge.svg"></a>
+    <a href="https://github.com/Syrup2718/winproladder-mcp"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=f2cc60"></a>
+  </p>
+  <p><a href="../../README.md">繁體中文</a> · <strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+</div>
+
+通过 MCP 连接 AI Agent，用自然语言描述需求，即可生成 `.ldr` 梯形图或 `.pdw` 项目。
+
+> [!IMPORTANT]
+> 本项目是非官方的离线工具，不会连接或下载程序到 PLC。
+
+## 功能
+
+- 生成启停、自保持、定时、计数与顺序控制，支持多种原生 FUNC。
+- 为已支持的 FBs 机型直接生成 `.pdw`，可内嵌分区、网络与元件注释。
+- 读取、分析、比较与修改 `.ldr`；按要求生成元件注释。
+- 写入文件前检查 I/O、工作区策略与输出数据，可附离线验收用例。
+
+支持范围见 [功能总览](FEATURES.md)与 [PDW 说明](../pdw-format.md)。
+
+## 安装
+
+下载源代码，在项目目录执行：
+
+**Windows PowerShell**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+**macOS / Linux**
+
+```sh
+sh install.sh
+```
+
+将 `.install/mcp-config.json` 或 `.install/mcp-config.toml` 中的 `winproladder`
+配置加入 MCP 客户端，再重新连接。详细步骤见 [安装指南](../installation.md)。
+
+## 使用
+
+把控制条件与 I/O 告诉 Agent，例如：
+
+> X0 启动、X1=1 停止、Y0 自保持，停止优先。验证后生成 motor.ldr。
+
+需要完整项目时，可指定机型并改为生成 `.pdw`；需要元件注释时一并提出。
+输出默认保存于 `artifacts/`，不覆盖同名文件。
+
+生成后仍需在 WinProLadder 核对，再进行实机测试；离线验收不代表设备行为已验证。
+
+## 文档
+
+[快速开始](../quickstart.md) · [FUNC 支持表](../supported-functions.md) ·
+[验证范围](../verification.md) · [完整文档](../README.md)
+
+版本变更见 [CHANGELOG](CHANGELOG.md)，参与开发请看 [贡献指南](CONTRIBUTING.md)。
+其余中文文档目前以繁体中文提供。
+
+## 许可
+
+原创代码与文档采用 [MIT License](../../LICENSE)，Copyright © 2026 syrup2718。
