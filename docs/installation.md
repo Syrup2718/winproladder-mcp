@@ -30,12 +30,64 @@ sh install.sh
 
 ## 連接 MCP client
 
-安裝器會建立兩份設定片段：
+安裝時會顯示完整選單，輸入編號選擇：
+
+```text
+1) Codex
+2) Claude Desktop
+3) Cursor
+4) Claude Code
+5) Gemini CLI
+6) VS Code / Insiders (Copilot)
+7) Windsurf (legacy)
+8) Devin Local
+0) 只產生設定檔（預設）
+```
+
+選擇 client 後會新增或更新使用者層級的 `winproladder` 設定，保留其他 MCP 與應用程式設定。
+既有檔案變更前會在同一目錄建立唯一的 `.bak` 備份；無法安全解析或合併時不會覆寫原檔。
+重複安裝相同設定不會額外建立備份。
+
+| Client | 預設設定位置 |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | `~/.codex/config.toml`；有設定 `CODEX_HOME` 時使用該目錄 |
+| [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | Windows：`%APPDATA%/Claude/claude_desktop_config.json`；macOS：`~/Library/Application Support/Claude/claude_desktop_config.json` |
+| [Cursor](https://cursor.com/docs/context/mcp) | `~/.cursor/mcp.json` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `~/.claude.json` 的使用者層級 `mcpServers` |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `~/.gemini/settings.json` |
+| [VS Code / Insiders（Copilot）](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `~/.copilot/mcp-config.json`；有設定 `COPILOT_HOME` 時使用該目錄 |
+| Windsurf（舊版） | `~/.codeium/windsurf/mcp_config.json` |
+| [Devin Local](https://docs.devin.ai/cli/extensibility/mcp/configuration) | Windows：`%APPDATA%/devin/mcp_config.json`；macOS / Linux：`~/.config/devin/mcp_config.json` |
+
+`vscode` 使用目前 Copilot 的原生設定格式，不會寫入舊版 Local harness 的 `servers` 格式。
+舊版 VS Code、portable 安裝或其他 profile 請依該版本文件手動設定。
+Windsurf 舊版與 Devin Local 使用不同路徑，請依實際應用程式選擇。
+
+安裝完成會顯示設定與備份路徑。請重新啟動或重新連接 client，並依 client 提示啟用／核准
+`winproladder`。server 自我檢查通過不代表 client 已載入設定。
+
+不使用選單時可直接指定，例如：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Client codex
+```
+
+```sh
+sh install.sh "." codex
+```
+
+可選值為 `codex`、`claude`、`cursor`、`claude-code`、`gemini`、`vscode`、`windsurf`、`devin`、`manual` 或 `ask`。沒有互動終端機且未指定 client 時，
+只產生設定檔，不會自動選擇應用程式。若 client 使用非標準路徑（例如不同的 Claude 安裝版本），
+使用 PowerShell 的 `-ClientConfig "設定檔路徑"`，或 shell 的第三個參數指定。
+Linux 上的 Claude Desktop 必須指定設定檔路徑。
+
+不論選擇哪個 client，安裝器都會保留兩份手動設定片段：
 
 - `.install/mcp-config.json`：`mcpServers` 格式
 - `.install/mcp-config.toml`：`mcp_servers` 格式
 
-選擇符合 client 的格式，只合併 `winproladder` 項目，不要覆蓋原有設定。設定含本機絕對路徑；移動專案或換電腦後必須重新安裝並更新設定。
+選擇 `manual` 時，使用符合 client 的格式，只合併 `winproladder` 項目，不要覆蓋原有設定。
+設定含本機絕對路徑；移動專案或換電腦後必須重新安裝並更新設定。
 
 ## 自訂工作資料夾
 

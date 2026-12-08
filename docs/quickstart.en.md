@@ -18,7 +18,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 sh install.sh
 ```
 
-After `PASS` and `Setup complete`, add the `winproladder` entry from `.install/mcp-config.json` or `.install/mcp-config.toml` to your MCP client, then reconnect.
+After the self-check reports `PASS`, choose your MCP client from the menu; setup backs up
+and merges its configuration. After `Configured` or `Already configured`, restart or reconnect
+the client. If you choose `0`, manually add the `winproladder` entry from
+`.install/mcp-config.json` or `.install/mcp-config.toml` instead.
 
 ## 2. Describe the Requirement
 

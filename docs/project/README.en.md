@@ -46,8 +46,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 sh install.sh
 ```
 
-Add the `winproladder` entry from `.install/mcp-config.json` or `.install/mcp-config.toml`
-to your MCP client, then reconnect. See the [installation guide](../installation.en.md).
+Choose a client (Codex, Claude, Cursor, Gemini CLI, VS Code and more) during installation; setup backs up and merges the
+configuration. Reconnect afterward, or choose manual snippets for another MCP client.
+See the [installation guide](../installation.en.md).
 
 ## Use
 

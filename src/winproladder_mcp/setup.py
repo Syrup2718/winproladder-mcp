@@ -5,8 +5,11 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
+import shutil
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
@@ -16,6 +19,17 @@ from pydantic import AnyUrl
 
 from .design import design_guide
 from .service import Service
+
+CLIENTS = {
+    "codex": "Codex",
+    "claude": "Claude Desktop",
+    "cursor": "Cursor",
+    "claude-code": "Claude Code",
+    "gemini": "Gemini CLI",
+    "vscode": "VS Code / Insiders (Copilot)",
+    "windsurf": "Windsurf (legacy)",
+    "devin": "Devin Local",
+}
 
 
 def client_config(root: Path, output_dir: Path | None = None) -> dict[str, object]:
@@ -49,8 +63,154 @@ def render_config(settings: dict[str, object], format_name: str) -> str:
     )
 
 
-def prepare(root: Path, config_dir: Path) -> None:
-    """Create a workspace and standalone snippets; leave client settings untouched."""
+def client_path(client: str) -> Path:
+    home = Path.home()
+    if client == "codex":
+        return Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
+    if client == "cursor":
+        return home / ".cursor/mcp.json"
+    if client == "claude-code":
+        return home / ".claude.json"
+    if client == "gemini":
+        return home / ".gemini/settings.json"
+    if client == "vscode":
+        return Path(os.environ.get("COPILOT_HOME") or home / ".copilot") / "mcp-config.json"
+    if client == "windsurf":
+        return home / ".codeium/windsurf/mcp_config.json"
+    if client == "devin":
+        if sys.platform == "win32":
+            return Path(os.environ.get("APPDATA") or home / "AppData/Roaming") / (
+                "devin/mcp_config.json"
+            )
+        return home / ".config/devin/mcp_config.json"
+    if client == "claude":
+        if sys.platform == "win32":
+            return Path(os.environ.get("APPDATA") or home / "AppData/Roaming") / (
+                "Claude/claude_desktop_config.json"
+            )
+        if sys.platform == "darwin":
+            return home / "Library/Application Support/Claude/claude_desktop_config.json"
+        raise ValueError("Specify --client-config for Claude Desktop on this platform.")
+    raise ValueError(f"Unknown client: {client}")
+
+
+def merge_codex_config(text: str, settings: dict[str, object]) -> str:
+    """Preserve unrelated TOML verbatim; validate the resulting data before writing."""
+    expected = tomllib.loads(text)
+    servers = expected.setdefault("mcp_servers", {})
+    if not isinstance(servers, dict):
+        raise ValueError("mcp_servers must be a TOML table")
+    servers["winproladder"] = {**settings, "startup_timeout_sec": 30, "tool_timeout_sec": 60}
+    kept = []
+    target = False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith("["):
+            try:
+                header = tomllib.loads(line)
+            except tomllib.TOMLDecodeError:
+                pass
+            else:
+                table = header.get("mcp_servers", {})
+                target = isinstance(table, dict) and "winproladder" in table
+        if not target:
+            kept.append(line)
+    merged = "".join(kept).rstrip() + "\n\n" + render_config(settings, "codex")
+    try:
+        valid = tomllib.loads(merged) == expected
+    except tomllib.TOMLDecodeError:
+        valid = False
+    if not valid:
+        raise ValueError(
+            "Cannot safely merge this TOML layout; use the generated snippet manually."
+        )
+    return merged
+
+
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(
+                "Duplicate JSON keys; repair the client configuration before retrying."
+            )
+        result[key] = value
+    return result
+
+
+def register_client(client: str, settings: dict[str, object], destination: Path) -> None:
+    if client not in CLIENTS:
+        raise ValueError(f"Unknown client: {client}")
+    destination = destination.expanduser().resolve()
+    original = destination.read_bytes() if destination.exists() else None
+    text = original.decode("utf-8-sig") if original is not None else ""
+    if client == "codex":
+        merged = merge_codex_config(text, settings)
+    else:
+        config = json.loads(text, object_pairs_hook=unique_json_object) if text.strip() else {}
+        if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
+            raise ValueError("Client configuration and mcpServers must be JSON objects.")
+        entry = dict(settings)
+        if client in {"claude-code", "vscode"}:
+            entry["type"] = "stdio"
+        if client == "vscode":
+            entry["tools"] = ["*"]
+        config.setdefault("mcpServers", {})["winproladder"] = entry
+        merged = json.dumps(config, ensure_ascii=False, indent=2) + "\n"
+    data = merged.encode("utf-8")
+    if original == data:
+        print(f"Already configured: {client}: {destination}")
+        return
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=destination.parent, prefix=destination.name + ".", suffix=".tmp", delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if (destination.read_bytes() if destination.exists() else None) != original:
+            raise ValueError("Client configuration changed during setup; retry without editing it.")
+        if original is not None:
+            with tempfile.NamedTemporaryFile(
+                dir=destination.parent, prefix=destination.name + ".", suffix=".bak", delete=False
+            ) as backup:
+                backup.write(original)
+            shutil.copymode(destination, temporary)
+            print(f"Backup: {backup.name}")
+        os.replace(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    print(f"Configured {client}: {destination}")
+    print("Restart or reconnect your MCP client; approve/enable winproladder if prompted.")
+
+
+def select_client() -> str:
+    print("Install MCP into:")
+    choices = {str(index): client for index, client in enumerate(CLIENTS, start=1)}
+    for number, client in choices.items():
+        print(f"  {number}) {CLIENTS[client]}")
+    print("  0) Manual snippets only")
+    if not sys.stdin.isatty():
+        print("No interactive terminal: snippets only. Use --client NAME to register.")
+        return "manual"
+    choices["0"] = "manual"
+    while True:
+        try:
+            choice = input("Choose a client [0]: ").strip() or "0"
+        except EOFError:
+            return "manual"
+        if choice in choices:
+            return choices[choice]
+        print(f"Enter a number from 0 to {len(CLIENTS)}.")
+
+
+def prepare(
+    root: Path, config_dir: Path, client: str = "manual", destination: Path | None = None
+) -> None:
+    """Create workspace/snippets and optionally register the selected client."""
     root.mkdir(parents=True, exist_ok=True)
     policy = root / ".winproladder-policy.json"
     try:
@@ -63,11 +223,20 @@ def prepare(root: Path, config_dir: Path) -> None:
     Service(root).architecture_policy()
     config_dir.mkdir(parents=True, exist_ok=True)
     for format_name, filename in [("json", "mcp-config.json"), ("codex", "mcp-config.toml")]:
-        destination = config_dir / filename
-        destination.write_text(render_config(settings, format_name), encoding="utf-8")
-        print(f"Client configuration: {destination.resolve()}")
+        snippet = config_dir / filename
+        snippet.write_text(render_config(settings, format_name), encoding="utf-8")
+        print(f"Client configuration: {snippet.resolve()}")
     print(f"Workspace: {root.resolve()}")
-    print("Setup complete. Merge ONE configuration snippet into your MCP client and reconnect.")
+    if client == "ask":
+        client = select_client()
+    if client == "manual":
+        if destination is not None:
+            raise ValueError("--client-config requires a named client instead of manual.")
+        print("Manual setup: merge ONE configuration snippet into your MCP client and reconnect.")
+    else:
+        register_client(
+            client, settings, destination if destination is not None else client_path(client)
+        )
     print("Keep this installation directory in place; configuration uses its absolute Python path.")
 
 
@@ -204,13 +373,17 @@ def main() -> None:
     prepare_parser = sub.add_parser("prepare", help="Create workspace and client config snippets")
     prepare_parser.add_argument("--root", type=Path, required=True)
     prepare_parser.add_argument("--config-dir", type=Path, required=True)
+    prepare_parser.add_argument("--client", choices=["ask", "manual", *CLIENTS], default="ask")
+    prepare_parser.add_argument(
+        "--client-config", type=Path, help="Override the client config path"
+    )
     args = parser.parse_args()
     if args.command == "check":
         with tempfile.TemporaryDirectory(prefix="winproladder-check-") as directory:
             asyncio.run(asyncio.wait_for(check(Path(directory)), timeout=60))
     elif args.command == "prepare":
         try:
-            prepare(args.root, args.config_dir)
+            prepare(args.root, args.config_dir, args.client, args.client_config)
         except (OSError, ValueError) as error:
             parser.error(str(error))
     else:

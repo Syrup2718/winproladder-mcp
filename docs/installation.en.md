@@ -30,12 +30,68 @@ Before completing, the installer performs a real stdio MCP self-check covering t
 
 ## Connect an MCP Client
 
-The installer creates two configuration fragments:
+Setup displays a numbered client menu:
+
+```text
+1) Codex
+2) Claude Desktop
+3) Cursor
+4) Claude Code
+5) Gemini CLI
+6) VS Code / Insiders (Copilot)
+7) Windsurf (legacy)
+8) Devin Local
+0) Manual snippets only (default)
+```
+
+Choosing a client adds or updates its user-level `winproladder` entry while preserving other
+servers and application settings. Before changing an existing file, setup creates a unique
+`.bak` backup alongside it. Invalid or unsupported configurations are left untouched.
+Reinstalling identical settings does not create another backup.
+
+| Client | Default configuration location |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | `~/.codex/config.toml`, or `config.toml` inside `CODEX_HOME` when set |
+| [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | Windows: `%APPDATA%/Claude/claude_desktop_config.json`; macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| [Cursor](https://cursor.com/docs/context/mcp) | `~/.cursor/mcp.json` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | User-level `mcpServers` in `~/.claude.json` |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `~/.gemini/settings.json` |
+| [VS Code / Insiders (Copilot)](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `~/.copilot/mcp-config.json`, or inside `COPILOT_HOME` when set |
+| Windsurf (legacy) | `~/.codeium/windsurf/mcp_config.json` |
+| [Devin Local](https://docs.devin.ai/cli/extensibility/mcp/configuration) | Windows: `%APPDATA%/devin/mcp_config.json`; macOS / Linux: `~/.config/devin/mcp_config.json` |
+
+`vscode` uses the current native Copilot configuration, not the legacy Local harness's
+`servers` format. For older VS Code versions, portable installations or other profiles,
+configure manually using that version's documentation. Legacy Windsurf and Devin Local
+use different paths; choose the application you actually use.
+
+Setup prints the configuration and backup paths. Restart or reconnect your client and
+enable/approve `winproladder` if prompted. Passing the server self-check does not establish
+that the client has loaded the configuration.
+
+To select a client without the menu:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Client codex
+```
+
+```sh
+sh install.sh "." codex
+```
+
+Values are `codex`, `claude`, `cursor`, `claude-code`, `gemini`, `vscode`, `windsurf`, `devin`, `manual` and `ask`. Without an interactive terminal,
+`ask` produces snippets only. For nonstandard client locations, pass PowerShell's
+`-ClientConfig "config-path"` or the shell script's third argument. Claude Desktop on Linux
+requires an explicit configuration path.
+
+The installer always creates two configuration fragments:
 
 - `.install/mcp-config.json`: `mcpServers` format
 - `.install/mcp-config.toml`: `mcp_servers` format
 
-Choose the format supported by your client and merge only the `winproladder` entry. Do not replace the rest of your existing configuration. The generated entry contains absolute local paths, so rerun the installer and update the configuration after moving the project or changing computers.
+With `manual`, choose the format supported by your client and merge only the `winproladder`
+entry. Do not replace the rest of your existing configuration. Entries contain absolute local
+paths, so rerun setup after moving the project or changing computers.
 
 ## Custom Workspace
 

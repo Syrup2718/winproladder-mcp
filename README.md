@@ -45,8 +45,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 sh install.sh
 ```
 
-將 `.install/mcp-config.json` 或 `.install/mcp-config.toml` 中的 `winproladder`
-設定加入 MCP client，再重新連線。詳細步驟見 [安裝指南](docs/installation.md)。
+安裝時從清單選擇 Codex、Claude、Cursor、Gemini CLI、VS Code 等 client，安裝器會備份並合併設定，再依提示重新連線。
+也可選擇只產生設定檔，手動加入其他 MCP client。詳細步驟見 [安裝指南](docs/installation.md)。
 
 ## 使用
 

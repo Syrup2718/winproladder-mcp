@@ -18,8 +18,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 sh install.sh
 ```
 
-看到 `PASS` 與 `Setup complete` 後，將 `.install/mcp-config.json` 或
-`.install/mcp-config.toml` 中的 `winproladder` 設定加入 MCP client，然後重新連線。
+自我檢查顯示 `PASS` 後，依選單選擇要使用的 MCP client，安裝器會備份並合併設定。
+看到 `Configured` 或 `Already configured` 後，重新啟動或重新連接 client。
+若選擇 `0`，請自行將 `.install/mcp-config.json` 或 `.install/mcp-config.toml`
+中的 `winproladder` 設定加入 client。
 
 ## 2. 描述需求
 

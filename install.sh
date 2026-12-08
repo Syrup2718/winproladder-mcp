@@ -3,8 +3,10 @@ set -eu
 project_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 install_dir="$project_dir/.install"
 workspace=${1:-"$project_dir"}
-if [ "$#" -gt 1 ]; then
-    echo 'Usage: sh install.sh [workspace-directory]' >&2
+client=${2:-ask}
+client_config=${3:-}
+if [ "$#" -gt 3 ]; then
+    echo 'Usage: sh install.sh [workspace-directory] [client-name] [client-config-path]' >&2
     exit 2
 fi
 mkdir -p "$install_dir"
@@ -30,4 +32,8 @@ export UV_PROJECT_ENVIRONMENT="$install_dir/venv"
 "$uv_command" sync --project "$project_dir" --locked --no-dev --python 3.12
 python="$UV_PROJECT_ENVIRONMENT/bin/python"
 "$python" -m winproladder_mcp.setup check
-"$python" -m winproladder_mcp.setup prepare --root "$workspace" --config-dir "$install_dir"
+set -- --root "$workspace" --config-dir "$install_dir" --client "$client"
+if [ -n "$client_config" ]; then
+    set -- "$@" --client-config "$client_config"
+fi
+"$python" -m winproladder_mcp.setup prepare "$@"
