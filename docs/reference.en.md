@@ -63,7 +63,9 @@ The result is a separate `.txt` file with `REF`, `COMMENT`, and `DESCRIPTION` co
 
 ## Simulation and Acceptance
 
-`simulate_ladder` runs up to 256 scans. Without `scan_ms`, it simulates Boolean logic only. With `scan_ms`, it can also simulate the supported Timer/Counter and FUN87–89 subset.
+`simulate_ladder` runs up to 256 scans. Boolean and supported direct-R/D numeric operations do
+not require `scan_ms`; Timer/Counter and FUN87–89 execution do. Ordinary timers also require
+`time_base` to match factory bands: T0–49 use 0.01s, T50–199 use 0.1s, and T200–255 use 1s.
 
 Generation tools may include 1–32 acceptance cases. Each case checks the source model and then replays the emitted bytes. No file is written if an assertion fails. Set `require_acceptance=true` to require cases.
 

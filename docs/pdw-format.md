@@ -45,8 +45,8 @@ supported named subprograms through the same source/lowered/emitted checks and o
 Direct generation supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN with the same matching
 profiles listed below. Other profiles fail rather than inventing their CPU configuration.
 New projects have no expansion modules or communication tables; module catalogs can still be
-supplied explicitly through the
-existing module selection interface. Existing-table edits require template mode.
+supplied explicitly through the existing module selection interface. Existing-table edits
+require template mode.
 
 Defaults match a user-created v3.32 empty FBs-40MC export: the header, decoded primary memory,
 secondary data and settings records agree. Existing native 10MC/14MC/24MC/32MC/44MN/60MC exports
@@ -80,8 +80,8 @@ or permit edits to it; templates with inspection warnings still require repair f
 
 ## Current implementation scope
 
-`generate_project_pdw` accepts sampled FBs-10MC, FBs-14MC, FBs-20MC, FBs-24MC, FBs-32MC, FBs-40MC, FBs-60MC and FBs-44MN
-templates with the matching Ladder profile. It compiles variable-length programs through
+`generate_project_pdw` supports the eight model/profile pairs listed above, directly or with
+an optional compatible template. It compiles variable-length programs through
 the shared Ladder compiler, with a 4094-byte implementation limit protecting mask recovery.
 This is not a PLC capacity limit or a claim that every LDR instruction works in PDW.
 
@@ -96,7 +96,8 @@ and text-record checksums are validated. Generated instruction bytes are decoded
 checked against workspace policy, I/O declarations and writer rules. Optional acceptance
 cases run against the source and emitted program in the MCP offline model.
 
-Module records are 76 bytes each. By default their exact bytes are retained; explicit
+Module records are 76 bytes each. Direct mode starts without modules; template mode retains
+their exact bytes by default. Explicit
 `module_order` selects existing local records, including duplicates, and
 `module_template_paths` supplies additional local catalogs. Missing or conflicting records
 are rejected. Parameter meanings, hardware compatibility and I/O allocation are not inferred.
@@ -154,11 +155,13 @@ are preserved without assigning unverified UI meanings; newly created pages use 
 
 ## Populated-project inspection
 
-MCP `inspect_pdw` uses an explicit read-only inspection mode. In addition to generated main-only
+MCP `inspect_pdw` uses an explicit read-only container inspection mode. In addition to generated main-only
 layouts it accepts the sampled populated main/subprogram layout: distinct ordered end addresses,
 an extent two bytes beyond the counted program length, its full-extent word sum, consistent
 length metadata and FF padding. Header and known text checksums remain mandatory. This mode
-does not decode instruction boundaries, simulate the program or certify its workspace policy.
+does not itself decode instructions or simulate the program. The MCP additionally returns
+`instruction_report`, described below, with bounded typed decoding, unknown ranges and policy
+diagnostics; successful container inspection alone does not certify the program's policy.
 
 `program_regions` reports start, main end, full end and counted byte length. For populated
 layouts `program_bytes` includes the full stored extent, including program-ending words.
@@ -190,8 +193,10 @@ Each reported unit now includes `end_address`, `stored_bytes`, `region` (main/su
 `empty`. These are container spans and include stored ending words; they are not decoded network
 boundaries. Coincident addresses produce empty spans instead of invented instructions.
 
-Strict parsing remains the default for generation, template selection and renaming. Inspection
-success does not authorize rebuilding a populated program or rewriting opaque memory. Public
+The codec's `parse` defaults to strict mode. Service inspection and metadata operations opt into
+the expanded inspection layout. Generation also inspects templates, then rejects warnings,
+unknown record types or changed contexts with unverified initialization bytes. Inspection
+success alone does not authorize rebuilding a populated program or rewriting opaque memory. Public
 tests use invented project-owned examples and exercise both stdio inspection and write rejection.
 
 ## Status-page generation and preservation
@@ -209,8 +214,9 @@ rewriting rather than dropping pages. Unknown format codes remain unsupported fo
 
 R/D component names and descriptions can be generated through the existing `comments` parameter;
 the project table and secondary name memory are updated and compared after serialization.
-Populated subprogram inspection is supported, but complete subprogram instruction rebuilding
-remains unavailable and its generation gate remains intact.
+Populated subprogram inspection and the bounded named-subprogram generation described below
+are supported. Arbitrary imported subprograms are not automatically reconstructed; generation
+still requires supported typed IR and verified label-directory and initialization layouts.
 
 ## Annotation ownership and older projects
 

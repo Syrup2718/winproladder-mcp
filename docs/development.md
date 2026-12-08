@@ -50,10 +50,14 @@ redacted logs 位於同一次 run 的子目錄。即使其中一步失敗，驗�
 非零狀態結束。`setup check` 會驗證工具列舉、`.ldr` 產生、acceptance、SHA-256、資源下載
 及元件註解檔。
 
-需要完整發布驗證時，使用新的空工作目錄：
+需要完整發布驗證時，先建立新的空工作目錄並放入工作區政策；驗證器要求 root 已存在。
+以下命令在 repository 根目錄執行，目錄名稱須尚未使用：
 
 ```powershell
-uv run python scripts/verify_release.py --root <new-directory>
+New-Item -ItemType Directory -Force -Path tmp | Out-Null
+New-Item -ItemType Directory -Path tmp/release-check-new -ErrorAction Stop
+Copy-Item -LiteralPath .winproladder-policy.json -Destination tmp/release-check-new/.winproladder-policy.json
+uv run python scripts/verify_release.py --root tmp/release-check-new
 ```
 
 ## 架構與生成契約

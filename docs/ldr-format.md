@@ -19,8 +19,9 @@ The supported CPU headers and instruction forms are implementation details expos
 `get_capabilities` and `get_instruction_capabilities`. A recognized header or valid CRC does not
 prove GUI importability, CPU suitability, or PLC behavior.
 
-Original exports, vendor binaries, manuals, byte maps, addresses, and investigative notes are
-maintained outside the public repository. Public tests use synthetic containers and generated
+Original exports, vendor binaries, manuals and private investigative notes, including full byte
+maps and disassembly addresses, are maintained outside the public repository. Implemented format
+fields may be documented here. Public tests use synthetic containers and generated
 programs; the private interoperability suite is not a runtime dependency.
 
 ## RTC source operands

@@ -45,8 +45,9 @@ Dependencies should point downward through this diagram. In particular:
 
 - `server.py` translates MCP inputs and outputs; it should not implement binary formats.
 - `service.py` owns path safety, no-overwrite writes, and the full validation pipeline.
-- Domain and codec modules should be deterministic and independent of MCP transport and the
-  workspace filesystem.
+- Domain and codec modules remain independent of MCP transport and the workspace filesystem.
+  Instruction compilation and decoding are deterministic; new PDW initialization creates a fresh
+  encoding seed, while reconstruction from an existing template retains its seed.
 - High-level builders produce the same `Ladder` IR accepted by the low-level generator; they
   do not get a separate validation path.
 - Format parsers preserve unknown data on lossless operations. Semantic edits require known,
@@ -106,8 +107,9 @@ specification or JSON
 ```
 
 LDR records are stored in physical order, which is the reverse of the displayed network order.
-Do not bypass `Service.write`: it is the last architecture check for generate, edit, export, and
-direct service writes.
+Do not bypass `Service.write` for LDR output: it is the last architecture check for LDR generate,
+edit, export and direct service writes. PDW generation performs its corresponding checks in
+`Service.generate_project_pdw` before its exclusive artifact write.
 
 ## Core invariants
 
@@ -147,8 +149,10 @@ limited to the existing validated normalization and lowering pipeline. See
 PDW generation uses the same source/lowered/emitted policy, I/O, writer and acceptance checks.
 When `template_path` is absent, `pdw_project.new_project` serializes the shared v3.32 FBs defaults
 and a fresh encoding seed for the eight supported model/profile pairs. It reads no bundled or
-private template. An optional local template retains existing configuration. Both modes converge on the existing PDW compiler and
-exclusive artifact write; unknown source data remains preserved or rejected in template mode.
+private template. An optional local template retains existing configuration. Both modes converge
+on the existing PDW compiler and exclusive artifact write; unknown source data remains preserved
+or rejected in template mode. Program-preserving metadata edits verify byte preservation rather
+than claiming to revalidate the original instructions.
 
 ## Sources of truth
 
@@ -175,7 +179,9 @@ and source/lowered/emitted policy checks for every delivered artifact.
 
 - A new instruction needs manual evidence, GUI-exported byte evidence, schema and codec support,
   resource/I/O analysis, tests, and a capability update.
-- A new MCP write path must converge on the same service write gate.
+- A new MCP write path must use service-owned path and exclusive-write gates, plus the validation
+  appropriate to its operation: source/lowered/emitted checks for generation, or byte-preservation
+  checks for lossless export and metadata edits.
 - A new high-level generator must emit canonical `Ladder` IR and use the same source/lowered/emitted
   validation pipeline.
 - A new architectural invariant should become a test, linter, schema constraint, or service gate;

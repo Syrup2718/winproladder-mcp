@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem with .ldr generation, parsing, validation, or
+about: Report a reproducible problem with .ldr/.pdw generation, parsing, validation, or
   MCP tools.
 title: "[Bug]"
 labels: bug
@@ -25,8 +25,10 @@ assignees: Syrup2718
 - Version:
 - Operating system:
 - Model:
+- WinProLadder version:
 - Agent / MCP client:
 - Affected tool:
+- PDW mode (direct / template, if applicable):
 
 
 ## Prompt
@@ -35,6 +37,6 @@ assignees: Syrup2718
 
 ## Additional information
 
-可附上已移除敏感資料的截圖、JSON 或 `.ldr`。
+請優先附上可公開的最小 Ladder IR／需求 JSON 與工具錯誤資訊。
 
-請勿提供 Token、密碼、私人 PLC 工程或公司機密。
+請勿提供 Token、密碼、原始私人 PLC 工程、受限制的原生匯出或公司機密。

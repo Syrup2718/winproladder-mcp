@@ -18,9 +18,16 @@ Failures always report `artifact_created=false` and preserve the original reques
 | `ARTIFACT_VALIDATION_FAILURE` | Emitted bytes fail decode, policy, I/O, or acceptance replay | Defensive gate |
 | `IMPORT_UNVERIFIED` | Strict Service path requires an exact GUI anchor | Strict candidate gate; ordinary MCP candidates remain explicitly unverified |
 
+Existing I/O and architecture MCP error codes are retained; `diagnosis.generation_code` adds
+the generation-stage classification. Filename conflicts, path errors and downloads keep their
+artifact error codes rather than being classified as unsupported Ladder.
+
 Automatic recovery is limited to Pydantic canonical normalization and the existing
 truth-table-tested `lower_ladder` transformations. There is currently no separately evidenced
 equivalent instruction encoding that is safe for automatic substitution. The MCP never guesses
 opcodes, drops networks, removes interlocks, bypasses policy, or claims GUI/PLC verification.
+Successful responses report actually applied normalization/lowering in `generation_recovery`;
+source, lowered and emitted-byte checks remain mandatory. Lowering that needs a forbidden helper
+fails without writing a file.
 Missing evidence requires a minimal native WinProLadder export with CPU/profile, software version,
 and a one-variable operand comparison.

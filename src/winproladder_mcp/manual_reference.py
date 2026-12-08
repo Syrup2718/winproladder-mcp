@@ -416,16 +416,18 @@ def manual_reference() -> dict[str, Any]:
             "private anchors. "
             "D capacity depends on CPU/manual edition; header alone does not validate hardware.",
             "M": "M0..1911: ordinary relay range, address extension inferred. "
-            "Automatic helper allocation remains M0..255. M-to-M remains forbidden.",
+            "Automatic helper allocation remains M0..255. Meaningless M-to-M relay copies "
+            "remain forbidden; native function results and documented mode controls are separate.",
             "not_encoded": "Special M1912..2001 except M1936/M1938/M1952/M1957/M1960/M1962; "
             "R3968..4167 "
             "(except peripheral R3999 and RTC read operands R4128..4135), "
             "S and arbitrary "
             "word groups are manual-defined but not yet implemented in the binary codec.",
-            "forms": "Per-instruction K/register permissions apply. FUN11 ADD supports register "
-            "Sb; integer Sb constants remain 0..32767. Register Sb for FUN12..14 and "
-            "negative/32-bit/P/indirect forms "
-            "require their own encoding. Do not label them illegal PLC operands.",
+            "forms": "Per-instruction K/register permissions apply. FUN11..14 support direct "
+            "register or signed 16-bit constant Sb (-32768..32767), with direct-register Sa. "
+            "ADD register Sb is sample-backed; SUB/MUL/DIV register and some constant forms "
+            "are inferred. Constant Sa and other 32-bit/P/indirect forms need separate encoding "
+            "support; do not label missing encodings illegal PLC operands.",
             "timing": "Manual factory time bases do not override the user's current project "
             "timing contract or GUI millisecond entry. No automatic scaling change.",
         },

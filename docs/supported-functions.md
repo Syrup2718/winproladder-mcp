@@ -6,6 +6,13 @@
 
 This is a compact public list. `✅` means only the forms accepted by the current schema and validation; it does not imply every D/P, indirect, CPU-specific, or operand variant.
 
+本表概述 LDR／IR 指令能力，不能直接當成 PDW 的完整支援表；例如 MC/MCE、FOR/NEXT 等
+在 PDW 生成路徑仍會拒絕。PDW 的限定具名副程式與接線形式見 [PDW 格式](pdw-format.md)。
+
+This table summarizes LDR/IR instruction capabilities, not unrestricted PDW generation.
+PDW still rejects general MC/MCE and loop forms; see [PDW scope](pdw-format.md) for bounded
+named subprograms and connected layouts.
+
 `generate_common_fun_ldr` provides a focused parameterized path for MOV, ADD/SUB/MUL/DIV,
 INC/DEC, AND/OR/XOR/XNR, CMP/ZNCMP, DIV48/SUM, MEAN/SQRT/NEG/ABS/EXT, ADCNV/MLC,
 BITRD/BITWR, all currently supported float operations, FCMP/FZCP, BCD/BIN, LCNV, ordinary

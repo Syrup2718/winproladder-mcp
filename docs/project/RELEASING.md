@@ -20,11 +20,16 @@
 ```powershell
 uv sync --locked
 uv run python scripts/validate.py --full
-uv run python scripts/verify_release.py --root <new-empty-directory>
+New-Item -ItemType Directory -Force -Path tmp | Out-Null
+New-Item -ItemType Directory -Path tmp/release-check-new -ErrorAction Stop
+Copy-Item -LiteralPath .winproladder-policy.json -Destination tmp/release-check-new/.winproladder-policy.json
+uv run python scripts/verify_release.py --root tmp/release-check-new
 ```
 
 完整驗證涵蓋 Ruff format/lint、strict mypy、測試、90% coverage、實際 stdio MCP
 self-check 與 workspace audit。另檢查發布 manifest 的狀態及逐案例產物與回讀結果。
+上述 `tmp/release-check-new` 必須是新的空目錄；驗證器不會替呼叫者建立 root，也不會
+自動複製工作區政策。已有產物時請換一個新名稱。
 日誌與產物留在 Git 外或被忽略的本機目錄。
 
 對乾淨、已標記的公開 checkout 執行：

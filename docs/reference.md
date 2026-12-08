@@ -62,7 +62,9 @@ Ladder／Network IR 的工具只公開輕量 object schema，但呼叫時仍以�
 
 ## 模擬與 acceptance
 
-`simulate_ladder` 最多執行 256 次掃描。未提供 `scan_ms` 時只模擬布林邏輯；提供後可模擬支援範圍內的 Timer/Counter 與 FUN87～89。
+`simulate_ladder` 最多執行 256 次掃描。未提供 `scan_ms` 時可執行布林與已支援的直接
+R/D 數值模型；Timer/Counter 與 FUN87～89 必須提供 `scan_ms`。普通 Timer 模型還要求
+`time_base` 符合出廠區段：T0～49 為 0.01s、T50～199 為 0.1s、T200～255 為 1s。
 
 產生工具可附 1～32 個 acceptance cases。案例會先檢查來源模型，再重播實際輸出 bytes；任何斷言失敗都不寫檔。`require_acceptance=true` 可強制要求案例。
 
@@ -79,7 +81,7 @@ Ladder／Network IR 的工具只公開輕量 object schema，但呼叫時仍以�
 
 所有寫入都限制在工作區輸出目錄，且不覆寫既有檔案。未知記錄可保留與分析；無法證明符合目前政策時不會重新生成。
 
-`modify_network` 必須提供完整的 `io_contract`，修改前的模型及實際輸出 bytes 都會檢查 I/O
+`modify_network` 必須提供完整的 `io_contract`，來源、lowered program 及實際輸出 bytes 都會檢查 I/O
 與 writer。`strict_writers` 預設為 `true`，拒絕跨網路重複 normal-coil writer；設為
 `false` 時仍會在 `writer_policy` 回報衝突。修改後仍有未知網路時拒絕寫檔；
 `allow_unverified=true` 僅確認尚未進行 GUI 匯入驗證，不會略過上述檢查。

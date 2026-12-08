@@ -6,7 +6,11 @@
 
 ## Reporting a Problem
 
-Include the version, environment, minimal reproduction, expected result, and actual error. For `.ldr` issues, attach a shareable file, PLC model, WinProLadder version, and relevant screenshots. Remove private or confidential data first.
+Include the version, environment, minimal reproduction, expected result, and actual error.
+For `.ldr`/`.pdw`, prefer public minimal Ladder IR/requirement JSON, CPU model, WinProLadder
+version and tool responses; identify direct or template mode for PDW. Keep original projects,
+restricted exports and private screenshots in private evidence storage, outside public issues
+and the repository.
 
 ## Changes and Checks
 
