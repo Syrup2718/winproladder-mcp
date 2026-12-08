@@ -834,17 +834,12 @@ def build_server(
                 description="New plain .pdw filename in the artifact directory; never overwrites."
             ),
         ],
-        template_path: Annotated[
-            str,
-            Field(
-                description="Existing sampled .pdw template path inside the configured workspace."
-            ),
-        ],
         ladder: Annotated[
             dict[str, Any],
             Field(
                 description=(
-                    "Complete Ladder IR object whose profile must match the template CPU; obtain "
+                    "Complete Ladder IR with a supported FBs profile; optional template must "
+                    "match the CPU; obtain "
                     "its full schema from get_design_guide(detail=true)."
                 )
             ),
@@ -905,18 +900,26 @@ def build_server(
                 description="Tables: null preserves; [] removes. Modbus: template_name+commands."
             ),
         ] = None,
+        template_path: Annotated[
+            str | None,
+            Field(
+                description="Omit for direct generation; optional existing workspace "
+                ".pdw template to retain project configuration."
+            ),
+        ] = None,
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Compile Ladder IR into a new PDW using a matching local CPU template.
+        """Compile Ladder IR into PDW directly, or use a local CPU template.
 
-        Sampled FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN layouts only. Retains opaque settings,
-        replaces program annotations. Network.comment supports CR/LF; sections use source network
-        indexes. Labelled subprograms support table_call/RETURN/END with relocated label slots.
-        General control flow/FUNC199 remain unsupported. No overwrite, PLC or GUI guarantee.
-        generate_component_comments produces a separate text import and cannot create a PDW.
+        Supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN. Omit template_path for v3.32 empty
+        defaults, no modules and a fresh seed; templates retain existing settings. Replaces program
+        annotations; Network.comment supports CR/LF. Sections use source indexes; labelled
+        subprograms support table_call/RETURN/END and label relocation. General control flow and
+        FUNC199 remain unsupported. No overwrite, PLC or GUI guarantee.
+        generate_component_comments is a separate text import and cannot create a PDW.
 
-        module_order=null preserves modules; [] removes. Other orders copy exact records from local
-        catalogs, retaining duplicates; missing/conflicting records fail. No automatic I/O,
-        parameter editing or hardware compatibility claim. See docs/pdw-format.md for format limits.
+        module_order=null preserves modules; [] removes; other orders use exact local catalog
+        records. Missing/conflicting records fail. No parameter edits, automatic I/O or hardware
+        compatibility claim. Format limits: docs/pdw-format.md.
         """
         ladder_model = Ladder.model_validate(ladder)
         result = service.generate_project_pdw(

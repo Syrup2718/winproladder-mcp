@@ -44,6 +44,14 @@ MCP 會檢查需求中允許的 X/Y，不會自行增加輸入、輸出或外部
 
 將 `.ldr` 匯入 WinProLadder，核對機型、I/O 與時間設定，再依需要下載至 PLC 測試。這些步驟由使用者完成；離線 acceptance 不等於 GUI 或實機驗證。
 
+## 5. 直接產生 PDW 專案
+
+需要完整專案時，請 Agent 使用 `generate_project_pdw`，提供已確認的 Ladder IR、
+I/O 契約與對應 profile，並省略 `template_path`。例如 FBs-40MC 使用 `FBs-40MC-test27`；
+八種機型的完整對照見 [PDW 格式](pdw-format.md#direct-generation-v131)。
+不需另外提供空白範本或安裝 WinProLadder。新專案預設沒有擴充模組或通訊表格；
+需要沿用既有設定時，仍可指定本機相容範本。產物需依前述使用端流程驗收。
+
 ## 常見問題
 
 | 問題 | 建議 |

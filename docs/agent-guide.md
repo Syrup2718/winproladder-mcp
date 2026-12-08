@@ -69,7 +69,7 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格及指令覆蓋／未知範圍與標籤連結 |
 | `rewrite_pdw_metadata` | 修改名稱、狀態頁及既有等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可明確要求舊名稱 padding 正規化 |
 | `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
-| `generate_project_pdw` | 共用 Ladder 編譯器，依相容本機範本生成可變長度程式、分區、中文註解、狀態頁、表格與限定具名副程式 |
+| `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |
 | `generate_component_comments` | 產生元件註解 `.txt` |
 | `generate_control_ldr` | 單一控制配方 |
 | `generate_system_ldr` | 多個獨立配方 |
@@ -89,6 +89,9 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 
 完整 Ladder 的 PDW 使用 `generate_project_pdw`，舊 `generate_pdw` 保留簡單等長介面；
 兩者支援範圍見 [PDW 文件](pdw-format.md)。
+直接生成省略 `template_path` 並指定對應 profile，例如 `FBs-40MC-test27`；使用 v3.32 共用
+空白預設值、不含擴充模組。支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN；
+不得任意延伸至其他 CPU。需要沿用既有設定時使用相容範本。GUI 與實機驗證另外回報。
 私人範本留在 repository 外，將 MCP 的 root 設為私人資料夾；不要為了讀取範本
 放寬路徑限制，也不要把 `.ldr` 的指令支援範圍套用到 PDW。
 

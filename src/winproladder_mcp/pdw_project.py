@@ -1,4 +1,4 @@
-"""Experimental variable-length PDW container, grounded in local GUI exports.
+"""Variable-length PDW container and direct initialization grounded in native evidence.
 
 Project metadata is not executable PLC logic. Unknown instructions are inspectable
 as bytes, never silently copied into a newly compiled program. No private templates
@@ -7,6 +7,7 @@ or masks are included in this module.
 
 import hashlib
 import re
+import secrets
 import struct
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -35,6 +36,94 @@ MODEL_PROFILES = {
     "FBs-44MN": "FBs-44MN-test13",
 }
 INSPECTION_MODELS = set(MODEL_PROFILES)
+# shortcut: sampled FBs layouts only; extend after checking another CPU's header and defaults.
+DIRECT_PROFILES = {profile: model for model, profile in MODEL_PROFILES.items()}
+
+
+def new_project(profile: str) -> bytes:
+    """Serialize v3.32 empty-project defaults without a private template or mask."""
+    if profile not in DIRECT_PROFILES:
+        raise ValueError("Direct PDW generation requires a supported FBs profile")
+    model = DIRECT_PROFILES[profile].encode("ascii")
+    header = bytearray(256)
+    header[: len(MAGIC) + 1] = MAGIC + b"\x16"
+    header[128:134] = b"FB-PLC"
+    header[144:156] = b"WinProladder"
+    header[160 : 160 + len(model)] = model
+    struct.pack_into("<H", header, 176, 0x4040)
+    struct.pack_into("<H", header, 192, 330)
+    name = b"Project"
+    identity = struct.pack("<4H", 1, len(name), len(model), 0) + name + model
+    identity_record = Record(0x1006, identity, sum(identity).to_bytes(2, "little"))
+
+    plain = bytearray(b"\xff" * SIZE)
+    plain[:8] = b"FBS40003"
+    struct.pack_into("<H", plain, 0x80, 0x6944)
+    struct.pack_into(
+        "<16H",
+        plain,
+        0x100,
+        0x143,
+        0x40,
+        0x4F00,
+        0,
+        0x4EFF,
+        0x200,
+        0x202,
+        0x202,
+        0xA000,
+        0xA7FF,
+        0xA800,
+        0xA800,
+        0xBFFF,
+        0xC000,
+        0xFFFF,
+        0xFFFE,
+    )
+    plain[0x1B0:0x1D0] = bytes(32)
+    # Native empty-project configuration, independent of the compiled program.
+    for offset, value in (
+        (0x1DA, 50),
+        (0x1DC, 150),
+        (0x1DE, 0),
+        (0x1E0, 3000),
+        (0x1E2, 600),
+        (0x1E4, 500),
+        (0x1E8, 0x288C),
+        (0x1EC, 0),
+        (0x1F4, 0x2F2F),
+        (0x1F6, 0x2F2F),
+        (0x1F8, 0x202),
+        (0x1FC, 0xAA55),
+        (0x1FE, 0xFF00),
+    ):
+        struct.pack_into("<H", plain, offset, value)
+    struct.pack_into("<H", plain, 0xC8, (word_sum(plain[0x100:0x200]) - 24) & 65535)
+    secondary = bytearray(b"\xff" * 0x6000)
+    secondary[0x5FFE] = 0
+    # Native reader XORs all 64 KiB with FATEK and a stored 256-byte seed.
+    seed = secrets.token_bytes(256)
+    key = b"FATEK"
+    mask = bytes(seed[i % 256] ^ key[i % len(key)] for i in range(PERIOD))
+    records = [unit(0x200, "MAIN"), unit(0x202, "SUB00001")]
+    records += [
+        Record(tag, bytes(size), b"\0\0")
+        for tag, size in ((0x1050, 32528), (0x1040, 0), (0x1042, 188))
+    ]
+    raw = (
+        bytes(header)
+        + identity_record.encode()
+        + bytes.fromhex("0a1800a0")
+        + xor(bytes(plain), mask)
+        + bytes.fromhex("0b180061")
+        + xor(bytes(secondary), mask)
+        + seed
+        + b"\0\0"
+        + b"".join(r.encode() for r in records)
+        + FOOTER
+    )
+    parse(raw)
+    return raw
 
 
 def word_sum(data: bytes | bytearray) -> int:

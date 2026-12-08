@@ -24,7 +24,7 @@
 | [公開發布安全](release-security.md) | 私人／公開資料隔離、同步閘門與 GitHub 殘留風險 |
 | [發布流程](project/RELEASING.md) | 版本整理、完整檢查、合併 main、標籤與 GitHub Release 流程 |
 | [LDR 格式](ldr-format.md) | 容器、record、CRC 與未知資料保留 |
-| [PDW 格式與產生器](pdw-format.md) | 本機範本生成、metadata 改寫與驗證限制 |
+| [PDW 格式與產生器](pdw-format.md) | 無範本直接生成、可選範本、metadata 改寫與驗證限制 |
 | [邏輯最佳化](logic-optimization.md) | 接圖簡化及安全限制 |
 | [手冊與 RTC](manual-limits-rtc.md) | 運算元範圍與萬年曆參考 |
 

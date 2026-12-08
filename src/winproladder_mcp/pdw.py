@@ -169,7 +169,7 @@ def replace_rungs(template: bytes, rungs: list[PdwRung]) -> bytes:
 
 def capabilities() -> dict[str, object]:
     return {
-        "status": "experimental_sample_bound",
+        "status": "legacy_sample_bound",
         "model": "FBs-60MC",
         "template_required": True,
         "rung_count": "one or two, must match template",

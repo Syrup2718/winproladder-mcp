@@ -8,6 +8,7 @@ from .design import design_guide, native_function_guide
 from .generation_diagnostics import diagnostic_capabilities
 from .ir import Ladder, Network, block_catalog, start_stop
 from .pdw import capabilities as pdw_capabilities
+from .pdw_project import DIRECT_PROFILES
 from .runtime import simulation_capabilities
 
 
@@ -60,6 +61,13 @@ def capabilities() -> dict[str, Any]:
         "pdw": pdw_capabilities(),
         "pdw_project": {
             "tool": "generate_project_pdw",
+            "direct_generation": {
+                "profiles": list(DIRECT_PROFILES),
+                "template_required": False,
+                "defaults": "Shared WinProLadder v3.32 empty FBs defaults; no expansion modules",
+                "encoding": "fresh 256-byte seed; no private template or mask distributed",
+                "templates": "optional for existing project configuration and module records",
+            },
             "inspection_tool": "inspect_pdw",
             "record_inventory": "file offsets, sizes, checksum status and payload SHA-256",
             "metadata_tool": "rewrite_pdw_metadata; populated instructions, both memories and "
@@ -72,7 +80,7 @@ def capabilities() -> dict[str, Any]:
             "type 0x20000002 is communication commands, not integer values",
             "populated_projects": "inspection of sampled main/subprogram extents and R/D "
             "comment tables; unverified memory mappings reported; generation remains strict",
-            "status": "experimental_sample_bound",
+            "status": "supported_sample_bound",
             "models": [
                 "FBs-10MC",
                 "FBs-14MC",
@@ -111,7 +119,7 @@ def capabilities() -> dict[str, Any]:
             "opaque_initial_memory": "Retained only when compiled program and component records "
             "are byte-identical to the template; changed contexts are rejected",
             "modules": {
-                "default": "preserve exact template module table",
+                "default": "no modules in direct mode; preserve exact modules in template mode",
                 "selection": "explicit order and duplicates; exact supplied local records only",
                 "record_bytes": 76,
                 "parameters": "opaque; editing and initialization not implemented",
@@ -121,7 +129,8 @@ def capabilities() -> dict[str, Any]:
             "control_flow": "table_call copies a parameter block and calls a labelled subprogram; "
             "validated slots in the secondary label directory are rebuilt from emitted offsets. "
             "General JMP/CALL, loops and MC/MCE remain rejected for PDW",
-            "gui_verification": "exact prior example only; new artifacts require GUI checks",
+            "gui_verification": "user confirmed the eight direct empty-network artifacts in "
+            "WinProLadder v3.32; save/reopen and new program forms require separate checks",
             "real_plc_verified": False,
         },
         "profile": "Exact sampled headers: FBs-20MC, FBs-24MA (test6), FBs-24MA-test7, "

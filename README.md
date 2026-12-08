@@ -4,7 +4,7 @@
 
 <div align="center">
   <h1></h1>
-  <p><strong>讓 AI 將控制需求轉成 WinProLadder <code>.ldr</code> 檔案</strong></p>
+  <p><strong>讓 AI 將控制需求轉成 WinProLadder <code>.ldr</code> 與 <code>.pdw</code> 檔案</strong></p>
   <p>也能讀取、分析及安全地修改既有檔案</p>
   <p>
     <a href="https://github.com/Syrup2718/winproladder-mcp/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Syrup2718/winproladder-mcp"></a>
@@ -45,7 +45,7 @@
 - 提供有限的離線掃描模型與 acceptance cases。
 - 讀取、比較、分析及安全地另存 `.ldr`。
 - 依使用者要求另產生 CP950／Big5 元件註解 `.txt`。
-- 使用本機範本檢查及產生實驗性的 `.pdw` 專案。
+- 直接產生已支援 FBs 機型的 `.pdw` 專案；需要保留既有設定時可使用本機範本。
 
 完整範圍請看[功能總覽](docs/project/FEATURES.md)與 [FUNC 支援表](docs/supported-functions.md)。
 
@@ -53,16 +53,23 @@
 
 ### 最新版本
 
-目前版本為 **v1.3.0**，提供 25 個 MCP tools。本版完善本機範本 `.pdw` 的分析、
-生成與安全改寫，新增狀態頁、通訊表格欄位編輯、具名副程式連結及專案名稱管理；
-並擴充原生計時、PID、M-BUS、比較接 MOV 與週排程形式。
+目前原始碼版本為 **v1.3.1**（發布準備中），提供 25 個 MCP tools。本版讓八種已支援
+FBs 機型直接生成 `.pdw`，不再要求範本；既有範本模式可保留專案設定與模組紀錄。
 `generate_common_fun_ldr` 仍提供 131 個 Common FUN evidence keys。
+本版內容見 [v1.3.1 發布說明](docs/project/RELEASE_NOTES_1.3.1.md)。
 已發布內容與下載請見 [Releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest)
 與 [CHANGELOG](docs/project/CHANGELOG.md)。
 
 ### PDW 範圍與驗證
 
-[`.pdw` 專案產生器](docs/pdw-format.md)使用使用者提供的本機相容範本，支援
+支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範本直接生成：
+省略 `template_path`，指定對應 profile，例如 `FBs-40MC-test27`。
+使用 WinProLadder v3.32 共用空白專案預設設定及新生成的
+編碼 seed，不依賴私人範本、遮罩或已安裝的 WinProLadder；不預先加入擴充模組。
+八份直接生成的空白網路測試檔已由使用者回報 GUI 開啟／顯示正常；本次未取得另存回讀
+或實機執行證據。新程式形式仍需依 [驗證範圍](docs/verification.md) 分別驗收。
+
+[`.pdw` 專案產生器](docs/pdw-format.md)也可使用使用者提供的本機相容範本，支援
 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 與 44MN 的已驗證版面。
 測試專案已由使用者在 WinProLadder 開啟、檢視及另存；另存後指令 bytes、
 副程式連結、狀態頁與通訊表格保持一致。這些證據只涵蓋測試過的形式，

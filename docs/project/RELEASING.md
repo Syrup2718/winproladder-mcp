@@ -1,7 +1,7 @@
 # 發布流程
 
-本流程適用於目前的 v1.3.0 發布準備。版本內容見
-[CHANGELOG](CHANGELOG.md) 與 [v1.3.0 發布說明](RELEASE_NOTES_1.3.0.md)。
+本流程適用於目前的 v1.3.1 發布準備。版本內容見
+[CHANGELOG](CHANGELOG.md) 與 [v1.3.1 發布說明](RELEASE_NOTES_1.3.1.md)。
 本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
 ## 1. 整理與審核
@@ -48,5 +48,5 @@ GUI 開啟、GUI 另存回讀、離線模擬、GUI 編譯與實體 PLC 驗證須
 
 準備版本及合併 main 與公開 Release 是不同動作。使用者要求正式發布後，
 確認 main 乾淨、發布閘門與 CI 成功，且同名標籤不存在，再建立指向已驗證 main 的
-`v1.3.0` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
+`v1.3.1` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
 發布說明沿用本版 release notes，原始碼封存不含私人範本與驗證證據。

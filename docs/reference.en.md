@@ -100,11 +100,14 @@ safe-recovery rules.
 | Tool | When to use it |
 | --- | --- |
 | `inspect_pdw` | Inspect CPU, sections, typed coverage/unknown ranges, annotations, pages, tables and subprogram labels |
-| `generate_project_pdw` | Compile complete Ladder and an I/O contract into a compatible local template, with sections, comments, pages, existing table fields and bounded named subprograms |
+| `generate_project_pdw` | Compile complete Ladder and an I/O contract directly for supported FBs CPUs; optionally use a local template for existing configuration |
 | `rewrite_pdw_metadata` | Retain instructions while changing names, pages, existing same-count Modbus commands or explicitly removing tables |
 | `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |
 | `get_pdw_artifact` | Download the new PDW |
 
+For direct generation omit `template_path` and use a matching profile, e.g. `FBs-40MC-test27`.
+This initializes shared v3.32 empty defaults with no expansion modules and supports sections,
+comments, status pages and bounded named subprograms through the existing compiler.
 Generation and metadata rewrites default `project_name` to the output filename stem.
 For `status_pages`, omitted/null preserves, `[]` removes and a list replaces pages. For `tables`,
 omitted/null preserves and `[]` removes; a nonempty list may only edit known Modbus tables by

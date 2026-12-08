@@ -73,7 +73,7 @@ This prevents further drift without requiring a core refactor.
 | Instruction codecs | `*_functions.py`, `instruction_catalog.py`, `registers.py`, `peripheral.py`, `floating.py` | Validate operands and encode/decode native function payloads |
 | Offline verification | `acceptance.py`, `runtime.py`, `timing.py`, `validation_evidence.py` | Bounded simulation, executable acceptance cases, and evidence reporting |
 | LDR format | `ldr.py`, `crc.py`, `profiles.py` | Container framing, records, CRC, and supported headers |
-| PDW format | `pdw.py`, `pdw_project.py`, `pdw_modules.py`, `pdw_tables.py` | Experimental project generation and program-preserving metadata edits with separate format limits |
+| PDW format | `pdw.py`, `pdw_project.py`, `pdw_modules.py`, `pdw_tables.py` | Direct FBs initialization, optional template-based generation and program-preserving metadata edits with separate format limits |
 | Supporting artifacts | `component_comments.py` | CP950/Big5 component-comment exports |
 | PDW instruction inspection | `pdw_analysis.py` | Typed segmentation, label-directory evidence and policy/annotation diagnostics; called by Service |
 
@@ -143,6 +143,12 @@ not return a partial trace that looks successful. See [verification scope](docs/
 Generation failures retain these gates and expose stage-specific diagnostics; safe recovery is
 limited to the existing validated normalization and lowering pipeline. See
 [generation diagnostics](docs/generation-diagnostics.md).
+
+PDW generation uses the same source/lowered/emitted policy, I/O, writer and acceptance checks.
+When `template_path` is absent, `pdw_project.new_project` serializes the shared v3.32 FBs defaults
+and a fresh encoding seed for the eight supported model/profile pairs. It reads no bundled or
+private template. An optional local template retains existing configuration. Both modes converge on the existing PDW compiler and
+exclusive artifact write; unknown source data remains preserved or rejected in template mode.
 
 ## Sources of truth
 

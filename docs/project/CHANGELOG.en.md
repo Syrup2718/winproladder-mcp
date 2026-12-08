@@ -6,6 +6,20 @@ This file lists only user-facing changes. Git history and automated tests retain
 details. Entries involving `.ldr` encoding still state their evidence boundary so that a single GUI
 export is not mistaken for verification of every generated variant.
 
+## 1.3.1 — 2026-12-08
+
+- `generate_project_pdw` can omit `template_path` to create FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC
+  and 44MN projects using shared v3.32 empty defaults, explicit container fields and a fresh seed; no private
+  template or mask is distributed or read at runtime.
+- Retains template mode and source/lowered/emitted, I/O, writer, policy and acceptance checks.
+  Templates optionally retain existing configuration; unsupported CPUs remain rejected.
+- The user reported normal opening/display of the eight direct empty-network artifacts in
+  WinProLadder v3.32. No save/reopen, GUI compilation or PLC evidence was reported for this set;
+  the shared 20MC initialization inference is documented in the PDW guide.
+- Align bilingual usage, verification and release documentation. Project capability status
+  reflects supported bounded forms; `generate_pdw` is labelled as a legacy compatibility tool.
+  Retains 25 tools and 131 Common evidence keys.
+
 ## 1.3.0 — 2026-12-04
 
 ### PDW projects

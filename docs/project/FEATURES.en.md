@@ -6,20 +6,23 @@
 
 This page summarizes the public capabilities and boundaries of the current source. For exact schemas and operand restrictions, use `get_capabilities` and `get_instruction_capabilities`; omit `family` to list the available instruction families.
 
-v1.3.0 supports local-template PDW inspection, generation and program-preserving metadata
-rewrites, including project names, sections, CP950 comments, status pages, existing
-communication-table fields and linked named subprograms. Sampled CPU layouts cover
-FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN with compatible user-supplied templates.
-Named calls are limited to the supported parameter-copy/call form; general control flow and
-FUNC199 remain restricted. See the [PDW scope and limitations](../pdw-format.md).
-No vendor or customer templates are distributed.
+v1.3.1 supports template-free generation for FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN.
+Omit `template_path` and use the matching profile to create shared v3.32 empty defaults and a
+fresh encoding seed. No installed WinProLadder or private template is needed; an optional
+local template retains existing configuration.
+
+Inspection, project names, sections, CP950 comments, status pages, existing communication-table
+fields and bounded named subprograms remain available. The eight direct empty-network artifacts
+have user-reported GUI opening/display evidence; save/reopen and PLC evidence remain separate.
+General control flow and FUNC199 remain restricted. See [PDW scope](../pdw-format.md) and
+[verification](../verification.en.md). No vendor or customer templates are distributed.
 
 ## Outputs
 
 | Artifact | Purpose |
 | --- | --- |
 | `.ldr` | WinProLadder ladder-diagram file |
-| `.pdw` | Experimental local-template project generation with sections, comments, and module records |
+| `.pdw` | Direct FBs or optional local-template generation with sections, comments, and module records |
 | `.ldr.design.json` | Design decisions, assumptions, and device allocation from high-level generators |
 | `.txt` | Optional component-comment table generated only when explicitly requested |
 
@@ -84,7 +87,7 @@ The current source provides 25 tools in five groups:
 
 - Generation: `generate_common_fun_ldr`, `generate_control_ldr`, `generate_sequence_ldr`, `generate_system_ldr`, `generate_ldr`, `generate_component_comments`
 - Validation: `validate_ladder`, `simulate_ladder`
-- PDW (experimental): `inspect_pdw`, `rewrite_pdw_metadata`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
+- PDW: `inspect_pdw`, `rewrite_pdw_metadata`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
 - Reading and modification: `inspect_ldr`, `read_ldr`, `analyze_ldr`, `compare_ldr`, `modify_network`, `export_ldr`, `get_ldr_artifact`
 - Help and discovery: `get_capabilities`, `get_design_guide`, `get_instruction_capabilities`, `get_manual_reference`, `inspect_rtc_snapshot`
 

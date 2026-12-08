@@ -49,3 +49,17 @@ LCNV Md=0/L=1, M-BUS ports 1–4, M1952/M1957 controls and multi-output weekly s
 Original files and screenshots remain outside Git. This does not upgrade all 131 Common evidence
 keys to GUI round-trip verified, or establish GUI compilation, physical PLC execution or
 PID/LCNV/communication numerical behavior.
+
+## v1.3.1 template-free PDW evidence
+
+On 2026-12-08 the user reported normal opening/display of all eight directly generated
+empty-network artifacts for FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN in WinProLadder
+v3.32. This is user-reported GUI display evidence for that set. No saved-back files were
+provided for comparison; GUI compilation and physical PLC execution were not tested.
+
+Offline comparisons cover existing native headers, non-program initial fields, secondary data
+and settings records. The shared 20MC empty initialization is derived from a populated native
+project and the common initializer. Encoding uses a fresh seed rather than a private mask.
+Public tests check each model's native-reader decoding and acceptance, plus annotations,
+status pages, label relocation, MCP delivery, policy and no-overwrite behavior. This does not
+cover every legal instruction, operand, expansion module or hardware setting.

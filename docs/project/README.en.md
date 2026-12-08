@@ -37,17 +37,20 @@
 
 See the [feature overview](FEATURES.en.md) and [supported FUNC table](../supported-functions.md) for the current scope.
 
-The current version is **v1.3.0** with 25 MCP tools and 131 Common FUN evidence keys.
-It extends local-template PDW inspection, generation and safe rewriting with project names,
-status pages, communication-table field edits and linked named subprograms. Native timer,
-PID, M-BUS, comparison-to-MOV and weekly-schedule forms are expanded as well.
-See the [changelog](CHANGELOG.en.md) and [release notes](RELEASE_NOTES_1.3.0.md).
+The source version is **v1.3.1**, in release preparation, with 25 MCP tools and 131 Common FUN
+evidence keys. This version adds direct PDW generation for all eight supported FBs models,
+while retaining optional templates for existing configuration. See the [changelog](CHANGELOG.en.md)
+and [v1.3.1 release notes](RELEASE_NOTES_1.3.1.md). Published downloads remain under
+[Releases](https://github.com/Syrup2718/winproladder-mcp/releases/latest).
 
-The [PDW generator](../pdw-format.md) supports sampled layouts for FBs-10MC/14MC/20MC/24MC/
-32MC/40MC/60MC and 44MN using compatible user-supplied local templates. A test project was
-manually opened, inspected and saved through WinProLadder; instruction bytes, subprogram
-links, status pages and communication tables survived the round trip. This evidence applies
-only to the tested forms, not every instruction, CPU, software version or physical PLC.
+The [PDW generator](../pdw-format.md) supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN.
+Omit `template_path` and use the matching profile, e.g. `FBs-40MC-test27`, to create a project
+from shared v3.32 empty defaults and a fresh encoding seed. No private template, mask or
+installed WinProLadder is needed; new projects have no expansion modules.
+
+The user confirmed normal GUI opening/display of all eight direct empty-network artifacts in
+v3.32. This set has no save/reopen or PLC execution evidence. Earlier v1.3.0 template-based
+round-trip evidence remains scoped to its tested project and forms; see [verification](../verification.en.md).
 Private templates and original evidence are not distributed.
 
 ## Quick installation

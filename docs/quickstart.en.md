@@ -42,6 +42,15 @@ You will receive a separate CP950/Big5 `.txt` file. It does not modify the `.ldr
 
 Import the `.ldr` file into WinProLadder, confirm the PLC model, I/O, and timing settings, then download it to a PLC if physical testing is required. The user performs these steps; offline acceptance is not the same as GUI import or physical PLC verification.
 
+## 5. Generate a PDW Project Directly
+
+Ask the agent to use `generate_project_pdw` with the agreed Ladder IR, I/O contract and matching
+profile, omitting `template_path`. For example, FBs-40MC uses `FBs-40MC-test27`; see the
+[eight CPU/profile pairs](pdw-format.md#direct-generation-v131).
+No empty template or installed WinProLadder is required. New projects have no expansion modules
+or communication tables. An optional compatible local template retains existing configuration.
+Apply the user-side acceptance checks above to the generated project.
+
 ## FAQ
 
 | Problem | Suggestion |

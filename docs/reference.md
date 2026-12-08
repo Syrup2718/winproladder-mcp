@@ -97,11 +97,13 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 | 工具 | 選擇時機 |
 | --- | --- |
 | `inspect_pdw` | 先查主機、分區、指令覆蓋／未知範圍、註解、狀態頁、表格及副程式標籤 |
-| `generate_project_pdw` | 以相容本機範本與完整 Ladder、I/O 契約生成；可指定分區、註解、狀態頁、既有表格欄位及限定具名副程式 |
+| `generate_project_pdw` | 八種已支援 FBs 機型可直接生成；可選用相容本機範本沿用設定，接受完整 Ladder 與 I/O 契約 |
 | `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有等筆數 Modbus 命令或明確移除表格 |
 | `generate_pdw` | 舊的一／兩列等長 X→Y 相容介面；一般專案使用 `generate_project_pdw` |
 | `get_pdw_artifact` | 下載新產生的 PDW |
 
+直接生成省略 `template_path`，指定對應 profile，例如 `FBs-40MC-test27`，使用 v3.32 共用
+空白預設值且無擴充模組。可嵌入分區、註解、狀態頁與限定具名副程式。
 生成與 metadata 改寫的 `project_name` 省略時使用輸出檔名主體。
 `status_pages`：省略／null 保留、`[]` 移除、清單替換；`tables`：省略／null 保留、
 `[]` 移除，非空清單僅可依 `template_name` 編輯已知 Modbus 表格，筆數必須不變。

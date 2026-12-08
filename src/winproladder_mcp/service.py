@@ -31,6 +31,7 @@ from .pdw_project import (
     MODEL_PROFILES,
     PdwSection,
     PdwStatusPage,
+    new_project,
     rename_project,
     repair_component_name_padding,
     rewrite_metadata,
@@ -125,7 +126,7 @@ class Service:
             "sha256": hashlib.sha256(data).hexdigest(),
             "source_sha256": hashlib.sha256(original).hexdigest(),
             "format": "pdw",
-            "experimental": True,
+            "experimental": False,
             "project": project.describe(),
             "verification": {
                 "offline": "Program/other records unchanged; verified name padding normalized"
@@ -141,7 +142,7 @@ class Service:
     def generate_project_pdw(
         self,
         name: str,
-        template_path: str,
+        template_path: str | None,
         ladder: Ladder,
         io_contract: IOContract,
         acceptance: list[AcceptanceCase] | None = None,
@@ -155,7 +156,9 @@ class Service:
         status_pages: list[PdwStatusPage] | None = None,
         tables: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        template = self.load_pdw(template_path)
+        template = (
+            new_project(ladder.profile) if template_path is None else self.load_pdw(template_path)
+        )
         project = parse_pdw_project(template, inspection=True)
         expected_profile = MODEL_PROFILES.get(project.model)
         if expected_profile is None:
@@ -242,7 +245,7 @@ class Service:
             "size": len(data),
             "sha256": hashlib.sha256(data).hexdigest(),
             "format": "pdw",
-            "experimental": True,
+            "experimental": False,
             "project": parsed.describe(),
             "architecture": architecture,
             "io_contract": io_report,
@@ -251,6 +254,7 @@ class Service:
             "acceptance": source_report,
             "compiled_acceptance": emitted_report,
             "network_offsets": offsets,
+            "project_source": "direct" if template_path is None else "template",
             "timer_settings": timer_settings(list(enumerate(networks))),
             "verification": {
                 "offline": "Decoded emitted PDW network bytes and known checksums",
@@ -259,9 +263,11 @@ class Service:
                 "real_plc": "not verified",
             },
             "warnings": [
-                "Sample-bound CPU layout; opaque settings and module parameters retained",
+                f"Direct {parsed.model} generation uses WinProLadder v3.32 empty-project defaults"
+                if template_path is None
+                else "Sample-bound CPU layout; opaque settings and module parameters retained",
                 "Module order is serialized only; hardware compatibility and capacity not verified",
-                "Timer timing depends on retained project configuration",
+                "Timer timing depends on project configuration; direct mode uses v3.32 defaults",
                 "FUNC199 and control-flow generation are not implemented",
                 "Embedded SECT length extrapolation requires GUI verification for new text sizes",
             ],
@@ -310,7 +316,7 @@ class Service:
             "format": "pdw",
             "model": "FBs-60MC",
             "project_name": parse_pdw_project(data).describe()["project_name"],
-            "experimental": True,
+            "experimental": False,
             "rungs": [r.model_dump() for r in rungs],
             "io_contract": io_report,
             "architecture": architecture,

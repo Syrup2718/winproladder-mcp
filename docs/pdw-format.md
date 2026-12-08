@@ -1,8 +1,8 @@
-# PDW support (experimental)
+# PDW support
 
 [文件索引](README.md) · [功能總覽](project/FEATURES.md)
 
-PDW inspection and generation are experimental and intentionally narrower than LDR support.
+PDW inspection and generation cover the supported layouts and forms documented here.
 The public repository contains the parser and generator code, but does not distribute vendor or
 customer project files, manuals, or private templates.
 
@@ -10,8 +10,9 @@ customer project files, manuals, or private templates.
 
 - Inspect a user-supplied local PDW within the configured workspace.
 - Generate equal-length replacements through `generate_pdw`.
-- Generate supported project layouts through `generate_project_pdw` when the caller supplies a
-  compatible local template and all required project information.
+- Generate any supported FBs project directly through `generate_project_pdw` without `template_path`,
+  using its matching Ladder profile and a complete I/O contract.
+- Optionally supply a compatible local template to retain existing configuration.
 - Preserve supported sections, CP950 comments, and selected module records.
 - Write to a new file and return it through the MCP artifact resource.
 
@@ -31,6 +32,46 @@ changes move file offsets, so offsets must be read from the actual returned arti
 
 Keep local templates outside the repository and ensure that you have permission to use them.
 
+## Direct generation (v1.3.1)
+
+Omit `template_path` to create a supported FBs project from explicit WinProLadder v3.32 empty-project
+defaults. No installed WinProLadder, vendor project, private mask or runtime template is needed.
+The container header, identity, memories, empty settings/module records and fresh 256-byte
+encoding seed are serialized by the codec. The native memory reader applies XOR with that seed
+and the five-byte format key; the stored seed is independent of the user's private exports.
+The existing compiler then writes sections, network/component comments, status pages and
+supported named subprograms through the same source/lowered/emitted checks and optional acceptance.
+
+Direct generation supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN with the same matching
+profiles listed below. Other profiles fail rather than inventing their CPU configuration.
+New projects have no expansion modules or communication tables; module catalogs can still be
+supplied explicitly through the
+existing module selection interface. Existing-table edits require template mode.
+
+Defaults match a user-created v3.32 empty FBs-40MC export: the header, decoded primary memory,
+secondary data and settings records agree. Existing native 10MC/14MC/24MC/32MC/44MN/60MC exports
+confirm the shared initialization fields, and a populated 20MC export confirms its header and
+non-program defaults. Applying the shared empty initialization to 20MC is derived from these
+exports and the native initializer, which selects these memory defaults by family/version,
+not individual model. The newer container revision is applied to older exports' shared layouts;
+these are serialization evidence and derivations. Public tests independently
+apply the native-reader algorithm using a synthetic seed, and exercise MCP delivery, validation,
+comments and bounded scan acceptance. On 2026-12-08 the user reported that all eight generated
+empty-network artifacts opened/displayed normally in WinProLadder v3.32. This is GUI display
+evidence for those artifacts; no save/reopen comparison, GUI compilation or physical PLC
+execution was reported. New program forms require their own checks.
+
+| CPU | `ladder.profile` |
+| --- | --- |
+| FBs-10MC | `FBs-10MC` |
+| FBs-14MC | `FBs-14MC` |
+| FBs-20MC | `FBs-20MC` |
+| FBs-24MC | `FBs-24MC` |
+| FBs-32MC | `FBs-32MC-test30` |
+| FBs-40MC | `FBs-40MC-test27` |
+| FBs-60MC | `FBs-60MC-test16` |
+| FBs-44MN | `FBs-44MN-test13` |
+
 Templates with opaque secondary initialization bytes may be recompiled only when the entire
 compiled program and component records are byte-identical to the template. Both original
 memory blocks then remain byte-identical, including the unknown bytes. Any changed program
@@ -45,7 +86,7 @@ the shared Ladder compiler, with a 4094-byte implementation limit protecting mas
 This is not a PLC capacity limit or a claim that every LDR instruction works in PDW.
 
 FBs-44MN requires `FBs-44MN-test13`. FBs-10MC, FBs-14MC and FBs-24MC use matching
-PDW-only Ladder profile names. They compile into the actual CPU's local PDW template;
+PDW-only Ladder profile names. They compile into the actual CPU's new project or local template;
 they do not invent or substitute an LDR header. LDR generation for these three profile names
 is rejected because its CPU-specific header has not been verified. New outputs need GUI checks.
 
