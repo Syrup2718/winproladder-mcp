@@ -12,6 +12,7 @@
 | [generate_control_examples.py](generate_control_examples.py) | 控制配方範例產檔 |
 | [generate_design_examples.py](generate_design_examples.py) | 自訂 IR 範例產檔 |
 | [smoke_mcp.py](smoke_mcp.py) | 本機 MCP 設定診斷 |
+| [tdqs_report.py](tdqs_report.py) | 匯出完整 MCP 定義、提交 TDQS hosted 評分與更新徽章 |
 
 一次性研究工具、原始匯出與受限制的互通證據不納入公開 repository。公開測試使用合成或
 專案自行產生的 fixtures；完整原生 byte-anchor suite 另存於私有封存。

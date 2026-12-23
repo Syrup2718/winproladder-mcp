@@ -1,0 +1,56 @@
+name: Refresh TDQS report
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tdqs-main
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.12
+      - name: Export full tools/list definitions
+        run: uv run python scripts/tdqs_report.py export --output tmp/tdqs/tools.json
+      - name: Score and refresh badges
+        env:
+          TDQS_API_KEY: ${{ secrets.TDQS_API_KEY }}
+        run: >-
+          uv run python scripts/tdqs_report.py score
+          --tools tmp/tdqs/tools.json --output tmp/tdqs/report.json --update-badges
+      - name: Publish badge links on main
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "Main advanced during scoring; leave badges to the newer run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git add -- README.md docs/project/README.en.md docs/project/README.zh-CN.md
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: refresh TDQS report badge'
+          git push origin HEAD:main
+      - name: Preserve definitions and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdqs-${{ github.sha }}
+          path: tmp/tdqs
+          if-no-files-found: ignore
+          retention-days: 30
