@@ -4,6 +4,10 @@
 
 [Documentation index](README.md) · [Features](project/FEATURES.en.md)
 
+For standalone monitor pages use `generate_status_page`/`inspect_status_page`; see
+[SPF support](spf-format.en.md) for parameters and examples. Stored display text is separate from
+live PLC values. The following sections describe Ladder generation.
+
 ## Control Recipes
 
 `generate_control_ldr` supports:

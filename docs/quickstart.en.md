@@ -54,6 +54,16 @@ No empty template or installed WinProLadder is required. New projects have no ex
 or communication tables. An optional compatible local template retains existing configuration.
 Apply the user-side acceptance checks above to the generated project.
 
+## 6. Generate a standalone SPF monitor page
+
+> Create an FBs-20MC watch.spf monitoring R300–R308 in three columns, displayed as decimal.
+
+The agent uses `generate_status_page` and returns a separate `.spf` download. This creates a
+monitor page, requires no Ladder `io_contract`, and does not read or write a PLC. Generated
+`0`/`OFF` text is a display placeholder. Use `inspect_status_page` for an existing compatible page.
+Support is limited to the observed FBs-20MC header and one page per file;
+see [SPF support](spf-format.en.md) for parameters and verification limits.
+
 ## FAQ
 
 | Problem | Suggestion |

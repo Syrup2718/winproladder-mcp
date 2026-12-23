@@ -37,6 +37,9 @@ PLC 文件語意與本專案 `.ldr` serialization 是兩個不同層級。缺少
 4. 優先使用高階配方；自訂 IR 可先執行 `validate_ladder`。
 5. 把 acceptance 與產檔放在同一次請求，回傳實際檔案連結與驗證狀態。
 6. 使用者明確要求元件註解時，再呼叫 `generate_component_comments` 並交付獨立 `.txt`。
+7. 要求獨立監視頁時，使用 `generate_status_page` 交付 `.spf`；檢查既有頁面使用
+   `inspect_status_page`。`ref` 是裝置地址，`cached_text` 是檔案內的顯示文字，不能混為
+   一個欄位或宣稱已寫入 PLC。正式生成目前只填入 `0`／`OFF`；限制見 [SPF 文件](spf-format.md)。
 
 ## 原生 FUN 優先選用
 
@@ -71,6 +74,8 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
 | `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |
 | `generate_component_comments` | 產生元件註解 `.txt` |
+| `generate_status_page` | 產生獨立 `.spf` 監視頁，參數與限制見 [SPF 文件](spf-format.md) |
+| `inspect_status_page` | 檢查工作區內相容的 `.spf` 監視頁 |
 | `generate_control_ldr` | 單一控制配方 |
 | `generate_system_ldr` | 多個獨立配方 |
 | `generate_sequence_ldr` | 順序控制 |

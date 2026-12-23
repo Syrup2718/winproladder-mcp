@@ -47,36 +47,36 @@ from .system import SystemSpec, system_ladder
 
 
 class ArtifactDescriptor(BaseModel):
-    """Download metadata shared by generated and retrieved artifacts."""
+    """Artifact download metadata."""
 
-    uri: str = Field(description="Artifact MCP resource URI.")
-    name: str = Field(description="Plain artifact filename.")
-    mime_type: str = Field(description="Media type of the returned bytes.")
-    size: int = Field(ge=0, description="Artifact size in bytes.")
-    sha256: str = Field(description="Lowercase SHA-256 digest of the exact artifact bytes.")
+    uri: str = Field(description="MCP resource URI.")
+    name: str = Field(description="Artifact filename.")
+    mime_type: str = Field(description="Media type.")
+    size: int = Field(ge=0, description="Byte count.")
+    sha256: str = Field(description="SHA-256 of exact bytes.")
 
 
 class ArtifactToolOutput(BaseModel):
-    """Structured result for artifact-writing and artifact-retrieval tools."""
+    """Artifact tool result."""
 
     model_config = ConfigDict(extra="allow")
 
-    response_mode: Literal["compact", "full"] = Field(description="Compact or full response.")
+    response_mode: Literal["compact", "full"] = Field(description="Response mode.")
     artifact: ArtifactDescriptor | None = Field(
         default=None,
-        description="Artifact metadata on success; absent when validation fails before writing.",
+        description="Download metadata; null on failure.",
     )
     error: dict[str, Any] | None = Field(
         default=None,
-        description="Validation error code, message and written=false.",
+        description="Error code, message and written=false.",
     )
     warnings: list[Any] = Field(
         default_factory=list,
-        description="Generation or verification warnings; empty when none were reported.",
+        description="Verification warnings.",
     )
     diagnosis: dict[str, Any] | None = Field(
         default=None,
-        description="LDR failure diagnosis, when available.",
+        description="Optional LDR failure diagnosis.",
     )
 
 
@@ -319,7 +319,10 @@ def build_server(
                 "ldr_tool": "get_ldr_artifact",
                 "pdw_tool": "get_pdw_artifact",
                 "component_comment_tool": "generate_component_comments",
-                "format": "MCP binary resources (base64 on the wire); .ldr, .pdw or CP950 .txt",
+                "status_page_tool": "generate_status_page",
+                "format": (
+                    "MCP binary resources (base64 on the wire); .ldr, .pdw, .spf or CP950 .txt"
+                ),
             },
         }
         if compact_responses and not detail:
@@ -329,6 +332,7 @@ def build_server(
                 "transport",
                 "pdw",
                 "pdw_project",
+                "status_page",
                 "generation",
                 "address_subset",
                 "simulation_model",
@@ -1020,6 +1024,32 @@ def build_server(
 
     @mcp.tool(annotations=write)
     @structured_artifact_errors
+    def generate_status_page(
+        output_name: Annotated[str, Field(description="New plain .spf artifact filename.")],
+        page: Annotated[
+            PdwStatusPage,
+            Field(description="CP950 page name and typed monitor items with coordinates."),
+        ],
+    ) -> Annotated[CallToolResult, ArtifactToolOutput]:
+        """Create an offline FBs-20MC .spf monitor page; never overwrites. GUI import unverified."""
+        result = service.write_status_page(output_name, page)
+        return artifact_result(
+            result,
+            artifact_bytes(output_name, frozenset({".spf"})),
+            description="Download the generated WinProLadder monitor/status page.",
+        )
+
+    @mcp.tool(annotations=read)
+    def inspect_status_page(
+        path: Annotated[
+            str, Field(description="Existing .spf path inside the configured workspace.")
+        ],
+    ) -> dict[str, Any]:
+        """Inspect a workspace .spf monitor page offline."""
+        return service.inspect_status_page(path)
+
+    @mcp.tool(annotations=write)
+    @structured_artifact_errors
     def generate_component_comments(
         output_name: Annotated[
             str,
@@ -1352,8 +1382,10 @@ def build_server(
         mime_type="application/octet-stream",
     )
     def artifact_resource(name: str) -> bytes:
-        """Read a generated .ldr, .pdw or component-comment .txt artifact."""
-        return artifact_bytes(unquote(name, errors="strict"), frozenset({".ldr", ".txt", ".pdw"}))
+        """Read a generated .ldr, .pdw, .spf or component-comment .txt artifact."""
+        return artifact_bytes(
+            unquote(name, errors="strict"), frozenset({".ldr", ".txt", ".pdw", ".spf"})
+        )
 
     @mcp.resource("winproladder://capabilities")
     def capability_resource() -> str:

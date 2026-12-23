@@ -7,7 +7,10 @@
 本頁說明目前原始碼的公開能力與邊界。精確 schema 與個別指令限制請查詢 MCP 的
 `get_capabilities` 和 `get_instruction_capabilities`；後者未指定 family 時會列出族群。
 
-v1.3.1 支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範本直接生成：
+v1.3.2 新增獨立 `.spf` 監視頁生成與檢查，目前限 FBs-20MC 的已知 header 及單頁格式。
+頁面內的儲存顯示值與 PLC 即時值分開處理，詳細限制見 [SPF 文件](../spf-format.md)。
+
+自 v1.3.1 起支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範本直接生成：
 省略 `template_path` 並使用對應 profile，自行建立 v3.32 共用空白設定與編碼 seed，
 不需安裝 WinProLadder 或提供私人範本。需要沿用既有設定時可提供相容本機範本。
 
@@ -22,6 +25,7 @@ v1.3.1 支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範
 | --- | --- |
 | `.ldr` | WinProLadder 階梯圖檔案 |
 | `.pdw` | 已支援 FBs 機型直接生成或本機範本生成，含分區、註解及模組紀錄 |
+| `.spf` | 獨立監視頁；`generate_status_page` 產生、`inspect_status_page` 檢查，見 [SPF 範圍](../spf-format.md) |
 | `.ldr.design.json` | 高階產生器的設計、假設與元件配置 |
 | `.txt` | 使用者明確要求時產生的元件註解表 |
 
@@ -37,7 +41,7 @@ v1.3.1 支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範
 | 常用 FUN 組合 | 參數化搬移、整數運算、邏輯、比較、轉換、Timer/Counter 與 PID；每項一個網路並記錄證據等級 |
 | 自訂 Ladder IR | 布林條件、Timer/Counter、暫存器及已支援的原生 FUNC |
 
-所有主要產生工具都要求明確的 `io_contract`。MCP 不會自行新增 X/Y、外部時脈或現場接線。
+所有 Ladder 產生工具都要求明確的 `io_contract`。MCP 不會自行新增 X/Y、外部時脈或現場接線。
 
 ## 原生指令支援
 
@@ -81,10 +85,11 @@ v1.3.1 支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範
 
 ## MCP 工具
 
-目前原始碼提供 25 個工具，分為五組：
+目前原始碼提供 27 個工具，分為六組：
 
 - 產生：`generate_common_fun_ldr`、`generate_control_ldr`、`generate_sequence_ldr`、`generate_system_ldr`、`generate_ldr`、`generate_component_comments`
 - 驗證：`validate_ladder`、`simulate_ladder`
+- 監視頁：`generate_status_page`、`inspect_status_page`
 - PDW：`inspect_pdw`、`rewrite_pdw_metadata`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
 - 讀取與修改：`inspect_ldr`、`read_ldr`、`analyze_ldr`、`compare_ldr`、`modify_network`、`export_ldr`、`get_ldr_artifact`
 - 說明與查詢：`get_capabilities`、`get_design_guide`、`get_instruction_capabilities`、`get_manual_reference`、`inspect_rtc_snapshot`

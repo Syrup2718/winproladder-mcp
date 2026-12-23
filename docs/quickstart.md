@@ -54,6 +54,15 @@ I/O 契約與對應 profile，並省略 `template_path`。例如 FBs-40MC 使用
 不需另外提供空白範本或安裝 WinProLadder。新專案預設沒有擴充模組或通訊表格；
 需要沿用既有設定時，仍可指定本機相容範本。產物需依前述使用端流程驗收。
 
+## 6. 產生獨立 SPF 監視頁
+
+> 產生 FBs-20MC 的 watch.spf，監視 R300～R308，排成三欄，以十進位顯示。
+
+Agent 使用 `generate_status_page`，回傳獨立 `.spf` 下載連結。這項操作只建立監視頁，
+不需要 Ladder 的 `io_contract`，也不讀寫 PLC。產生器填入的 `0`／`OFF` 是顯示快取，
+不是 PLC 實際值。需要讀取既有頁面時使用 `inspect_status_page`。
+目前限 FBs-20MC 已知 header、每檔一頁；完整參數與限制見 [SPF 文件](spf-format.md)。
+
 ## 常見問題
 
 | 問題 | 建議 |

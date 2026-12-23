@@ -33,6 +33,8 @@ def test_public_release_gate_rejects_private_project_and_binary_paths():
         "customer.pdw",
         "nested/PROJECT.PDW",
         "output.ldr",
+        "monitor.spf",
+        "nested/MONITOR.SPF",
         "capture.png",
         "docs/research/x.md",
     ]:

@@ -4,6 +4,9 @@
 
 [文件索引](README.md) · [功能總覽](project/FEATURES.md)
 
+需要獨立監視頁時，使用 `generate_status_page`／`inspect_status_page`，參數與範例見
+[SPF 監視頁](spf-format.md)。監視頁的儲存顯示文字不等同 PLC 即時值；Ladder 生成參數如下。
+
 ## 控制配方
 
 `generate_control_ldr` 支援：

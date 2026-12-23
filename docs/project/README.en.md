@@ -16,19 +16,27 @@
 </div>
 
 Connect an AI agent through MCP, describe your requirements, and generate `.ldr` ladder diagrams
-or `.pdw` projects.
+or `.pdw` projects and standalone `.spf` monitor pages.
 
 > [!IMPORTANT]
 > This is an unofficial offline tool. It does not connect to or download programs to a PLC.
+
+## Demo video
+
+[![Watch the WinProLadder MCP demo](https://img.youtube.com/vi/Ca4wp7I-jjk/hqdefault.jpg)](https://youtu.be/Ca4wp7I-jjk)
+
+[Watch the full demo on YouTube](https://youtu.be/Ca4wp7I-jjk).
 
 ## Features
 
 - Generate start/stop, seal-in, timer, counter and sequence controls, with supported native FUNC instructions.
 - Create `.pdw` projects directly for supported FBs CPUs, without a template.
 - Read, analyze, compare and modify `.ldr` files; generate component comments on request.
+- Generate standalone `.spf` monitor pages with names, references, coordinates and display formats.
 - Check I/O, workspace policy and emitted data before writing, with optional offline acceptance cases.
 
-See [Features](FEATURES.en.md) and [PDW support](../pdw-format.md) for the exact scope.
+See [Features](FEATURES.en.md), [PDW support](../pdw-format.md) and
+[SPF monitor pages](../spf-format.en.md) for the exact scope.
 
 ## Install
 
@@ -57,7 +65,8 @@ Tell the agent the control conditions and physical I/O, for example:
 > X0 starts and latches Y0. X1=1 stops it, with stop taking priority. Validate and generate motor.ldr.
 
 For a complete project, specify the CPU and request `.pdw` instead. Ask explicitly for component
-comments when needed. Outputs default to `artifacts/`; existing files are never overwritten.
+comments when needed. For a standalone monitor page, ask for an FBs-20MC `watch.spf` monitoring
+R300–R308 in three columns. Outputs default to `artifacts/`; existing files are never overwritten.
 
 Check the generated file in WinProLadder before hardware testing. Passing offline acceptance
 does not establish physical-machine behavior.

@@ -15,16 +15,23 @@
   <p><strong>繁體中文</strong> · <a href="docs/project/README.zh-CN.md">简体中文</a> · <a href="docs/project/README.en.md">English</a></p>
 </div>
 
-透過 MCP 連接 AI Agent，用自然語言描述需求，即可產生 `.ldr` 階梯圖或 `.pdw` 專案。
+透過 MCP 連接 AI Agent，用自然語言描述需求，即可產生 `.ldr` 階梯圖、`.pdw` 專案或 `.spf` 監視頁。
 
 > [!IMPORTANT]
 > 本專案是非官方的離線工具，不會連線或下載程式到 PLC。
+
+## 演示影片
+
+[![觀看 WinProLadder MCP 演示影片](https://img.youtube.com/vi/Ca4wp7I-jjk/hqdefault.jpg)](https://youtu.be/Ca4wp7I-jjk)
+
+[在 YouTube 觀看完整演示](https://youtu.be/Ca4wp7I-jjk)。
 
 ## 功能
 
 - 產生啟停、自保持、計時、計數與順序控制，支援多種原生 FUNC。
 - 為已支援的 FBs 機型直接產生 `.pdw`，可內嵌分區、網路與元件註解。
 - 讀取、分析、比較與修改 `.ldr`；依要求產生元件註解。
+- 產生獨立 `.spf` 監視頁，支援頁名、裝置、座標與顯示格式，詳見 [SPF 範圍](docs/spf-format.md)。
 - 寫檔前檢查 I/O、工作區政策與輸出資料，可附離線驗收案例。
 
 支援範圍見 [功能總覽](docs/project/FEATURES.md)與 [PDW 說明](docs/pdw-format.md)。
@@ -55,6 +62,7 @@ sh install.sh
 > X0 啟動、X1=1 停止、Y0 自保持，停止優先。驗證後產生 motor.ldr。
 
 需要完整專案時，可指定機型並改為產生 `.pdw`；需要元件註解時一併提出。
+需要獨立監視頁時，可要求「產生 FBs-20MC 的 watch.spf，監視 R300～R308，排成三欄」。
 輸出預設存於 `artifacts/`，不覆寫同名檔案。
 
 產生後仍需在 WinProLadder 核對，再進行實機測試；離線驗收不代表設備行為已驗證。

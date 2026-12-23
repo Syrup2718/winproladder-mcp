@@ -6,6 +6,20 @@ This file lists only user-facing changes. Git history and automated tests retain
 details. Entries involving `.ldr` encoding still state their evidence boundary so that a single GUI
 export is not mistaken for verification of every generated variant.
 
+## 1.3.2 — Release preparation
+
+- Added `generate_status_page` and `inspect_status_page` for standalone `.spf` monitor pages,
+  offline inspection and MCP download. Initial support uses the observed FBs-20MC header and
+  one page per file, reusing the typed PDW status-page schema. New artifacts need GUI import checks.
+- Inspection reports references separately from stored display text. Generation uses `0`/`OFF`
+  placeholders and has no custom cached-text parameter; it does not write PLC registers.
+  Native exports confirm separate R300–R308 references and stored strings `101`–`109`.
+- Increased the MCP tool count from 25 to 27, retaining 131 Common evidence keys and runtime dependencies.
+- Updated multilingual home pages, quick starts, format and verification references, and release
+  instructions; added the demo video to the home pages.
+- Excluded native `.spf` files from public releases and shortened repeated MCP schema descriptions
+  while retaining the existing tool-list size gates.
+
 ## 1.3.1 — 2026-12-08
 
 - `generate_project_pdw` can omit `template_path` to create FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC

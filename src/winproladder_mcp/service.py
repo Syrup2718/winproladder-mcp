@@ -41,6 +41,7 @@ from .pdw_project import parse as parse_pdw_project
 from .profiles import default_header as default_header
 from .profiles import header_profile as header_profile
 from .runtime import execution_order
+from .spf import parse_spf, render_spf
 
 
 class Service:
@@ -389,6 +390,55 @@ class Service:
         with target.open("xb") as stream:
             stream.write(data)
         return {"path": str(target), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+    def write_status_page(self, name: str, page: PdwStatusPage) -> dict[str, Any]:
+        """Create and decode a standalone monitor page before exclusive artifact writing."""
+        data = render_spf(page)
+        decoded = parse_spf(data)
+        target = self._new_output_path(name, ".spf")
+        with target.open("xb") as stream:
+            stream.write(data)
+        return {
+            "path": str(target),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "format": "spf",
+            "model": "FBs-20MC",
+            "page": decoded.page.model_dump(),
+            "verification": {
+                "offline": "Framing and emitted status-page fields decoded and compared",
+                "mcp_simulation": "not applicable to monitor-page files",
+                "gui": "not verified for this artifact",
+                "real_plc": "not verified",
+            },
+            "warnings": [
+                "Standalone SPF framing is limited to the observed FBs-20MC resource header",
+                "Cached display values are placeholders, not live PLC readings",
+                "The status-record trailer is opaque, not a verified checksum",
+            ],
+        }
+
+    def inspect_status_page(self, path: str) -> dict[str, Any]:
+        """Inspect a workspace-local SPF without discarding its opaque trailer."""
+        source = (self.root / path).resolve(strict=True)
+        if not source.is_relative_to(self.root) or source.suffix.lower() != ".spf":
+            raise ValueError("Read path must be an .spf file inside workspace")
+        if not source.is_file() or source.stat().st_size > MAX_SIZE:
+            raise ValueError("Not a file or exceeds 16 MiB limit")
+        with source.open("rb") as stream:
+            data = stream.read(MAX_SIZE + 1)
+        decoded = parse_spf(data)
+        return {
+            "path": str(source),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "format": "spf",
+            "model": "FBs-20MC",
+            "page": decoded.page.model_dump(),
+            "display": decoded.details,
+            "record_trailer_hex": data[-8:-6].hex(),
+            "record_trailer_status": "opaque; not a verified checksum",
+        }
 
     def write_component_comments(
         self, name: str, entries: list[ComponentComment]

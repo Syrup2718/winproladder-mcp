@@ -64,6 +64,8 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
                 "generate_pdw",
                 "generate_project_pdw",
                 "generate_component_comments",
+                "generate_status_page",
+                "inspect_status_page",
                 "inspect_ldr",
                 "read_ldr",
                 "validate_ladder",

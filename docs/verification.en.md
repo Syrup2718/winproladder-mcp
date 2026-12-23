@@ -63,3 +63,20 @@ project and the common initializer. Encoding uses a fresh seed rather than a pri
 Public tests check each model's native-reader decoding and acceptance, plus annotations,
 status pages, label relocation, MCP delivery, policy and no-overwrite behavior. This does not
 cover every legal instruction, operand, expansion module or hardware setting.
+
+## v1.3.2 SPF monitor-page evidence
+
+Two user-supplied FBs-20MC native exports establish single-page SPF framing, CP950 names,
+three-column coordinates, R300–R308 references and stored text `0`/`101`–`109`. References and
+stored display values are separate fields. Static observations of native export also establish
+that the two record trailer bytes are uninitialized, rather than a content checksum.
+
+Synthetic public tests cover the known header, record lengths, footer, display formats, raw-byte
+retention, rejections, scoped paths, no-overwrite writes and real stdio MCP delivery. Generation
+compares the typed page with decoded emitted bytes. The API uses `0`/`OFF` placeholders and has no
+custom cached-text parameter.
+
+These are offline framing and field checks. They do not establish GUI import, save/reopen or
+physical PLC behavior for generated artifacts. Ladder simulation does not apply to monitor pages.
+Other CPUs, multiple pages and unknown flags remain unsupported; existing PDW status-page support
+does not extend those SPF boundaries. See [SPF support](spf-format.en.md).

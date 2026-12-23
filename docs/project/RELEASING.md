@@ -1,7 +1,7 @@
 # 發布流程
 
-本流程適用於目前的 v1.3.1 發布準備。版本內容見
-[CHANGELOG](CHANGELOG.md) 與 [v1.3.1 發布說明](RELEASE_NOTES_1.3.1.md)。
+本流程適用於目前的 v1.3.2 發布準備。版本內容見
+[CHANGELOG](CHANGELOG.md) 與 [v1.3.2 發布說明](RELEASE_NOTES_1.3.2.md)。
 本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
 ## 1. 整理與審核
@@ -10,7 +10,7 @@
 版本須在 `pyproject.toml`、`src/winproladder_mcp/__init__.py` 及 `uv.lock` 一致。
 同步中英文首頁、功能總覽、CHANGELOG、發布說明、工具數與能力限制。
 
-私人 PDW、LDR、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
+私人 PDW、LDR、SPF、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
 只 stage 經複核的原始碼、測試、設定與文件，不使用 `git add -A`。
 遵守 [公開發布安全](../release-security.md)：發布須從隔離公開 checkout 進行，
 只移植已審核的檔案，不合併私人 Git 歷史或複製 `.git`。
@@ -53,5 +53,5 @@ GUI 開啟、GUI 另存回讀、離線模擬、GUI 編譯與實體 PLC 驗證須
 
 準備版本及合併 main 與公開 Release 是不同動作。使用者要求正式發布後，
 確認 main 乾淨、發布閘門與 CI 成功，且同名標籤不存在，再建立指向已驗證 main 的
-`v1.3.1` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
+`v1.3.2` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
 發布說明沿用本版 release notes，原始碼封存不含私人範本與驗證證據。

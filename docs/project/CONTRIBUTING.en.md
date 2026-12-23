@@ -40,6 +40,9 @@ Do not infer an opcode from a FUNC number. Do not claim support for an unverifie
 
 ## Commit Guidelines
 
+For SPF reports, provide public page JSON, CPU model and tool responses, distinguishing references
+from stored display values. Retain native `.spf` exports privately, outside public issues and fixtures.
+
 - Preserve original samples and save generated files separately.
 - Use repository-relative links in documentation. Do not commit local artifacts or vendor PDFs.
 - Keep manual titles and page numbers in citations.

@@ -11,6 +11,7 @@
 | [功能總覽](project/FEATURES.md) | [Features](project/FEATURES.en.md) | 支援能力、限制與工具分組 |
 | [FUNC 支援表](supported-functions.md) | 同頁中英對照 | 原生指令的解析、產生與模擬狀態 |
 | [使用參考](reference.md) | [Usage reference](reference.en.md) | 配方、順序控制、自訂 IR 與驗收 |
+| [SPF 監視頁](spf-format.md) | [SPF monitor pages](spf-format.en.md) | 獨立監視頁、欄位範例與儲存顯示值的限制 |
 | [驗證範圍](verification.md) | [Verification](verification.en.md) | 離線、GUI 與實體 PLC 驗證的差異 |
 | [產生失敗診斷](generation-diagnostics.md) | [Generation diagnostics](generation-diagnostics.en.md) | `.ldr` 失敗分類、證據缺口與安全恢復 |
 
@@ -28,4 +29,7 @@
 | [邏輯最佳化](logic-optimization.md) | 接圖簡化及安全限制 |
 | [手冊與 RTC](manual-limits-rtc.md) | 運算元範圍與萬年曆參考 |
 
-版本變更見 [CHANGELOG](project/CHANGELOG.md)（[English](project/CHANGELOG.en.md)）。細部指令能力請使用 MCP 的 `get_instruction_capabilities` 查詢；未指定 family 時會先列出可用族群。公開回歸測試位於 `tests/`，受限制的互通證據另存於 repository 外。
+目前版本內容見 [v1.3.2 發布說明](project/RELEASE_NOTES_1.3.2.md)；版本歷史見
+[CHANGELOG](project/CHANGELOG.md)（[English](project/CHANGELOG.en.md)）。
+細部指令能力請使用 MCP 的 `get_instruction_capabilities` 查詢；未指定 family 時會先列出可用族群。
+公開回歸測試位於 `tests/`，受限制的互通證據另存於 repository 外。

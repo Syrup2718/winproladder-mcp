@@ -3,6 +3,8 @@
 [文件索引](README.md) · [功能總覽](project/FEATURES.md)
 
 PDW inspection and generation cover the supported layouts and forms documented here.
+Standalone `.spf` monitor-page resources have a separate container and narrower support;
+see [SPF support](spf-format.en.md). PDW status-page support does not imply support for every SPF.
 The public repository contains the parser and generator code, but does not distribute vendor or
 customer project files, manuals, or private templates.
 
