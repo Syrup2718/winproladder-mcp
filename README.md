@@ -9,7 +9,7 @@
     <a href="https://github.com/Syrup2718/winproladder-mcp/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=356f9e"></a>
     <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat&amp;labelColor=555&amp;color=526d82&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=c4a7ff"></a>
-    <a href="https://tdqs.dev/reports/bkmeir37sc"><img alt="TDQS" src="https://tdqs.dev/reports/bkmeir37sc/badge.svg"></a>
+    <a href="https://tdqs.dev/reports/azkfxj81eq"><img alt="TDQS" src="https://tdqs.dev/reports/azkfxj81eq/badge.svg"></a>
     <a href="https://github.com/Syrup2718/winproladder-mcp"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Syrup2718/winproladder-mcp?style=flat&amp;labelColor=555&amp;color=f2cc60"></a>
   </p>
   <p><strong>繁體中文</strong> · <a href="docs/project/README.zh-CN.md">简体中文</a> · <a href="docs/project/README.en.md">English</a></p>
