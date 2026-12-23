@@ -63,6 +63,15 @@ Agent 使用 `generate_status_page`，回傳獨立 `.spf` 下載連結。這項�
 不是 PLC 實際值。需要讀取既有頁面時使用 `inspect_status_page`。
 目前限 FBs-20MC 已知 header、每檔一頁；完整參數與限制見 [SPF 文件](spf-format.md)。
 
+## 7. 產生單／多表 TAB
+
+> 把兩張 R100、R200 的暫存器表放進同一個 values.tab，第二張使用 32-bit 數值及中文註解。
+
+Agent 使用 `generate_register_table`，`table` 可傳單張表物件或多張表的清單；用
+`inspect_register_table` 回讀全部表格。每檔最多 100 表，名稱不可重複。動態配置省略
+固定長度；固定配置需明確給出與 word 長度一致的 `allocation_size`，每個 32-bit 值
+佔兩個 word。這是檔案資料，不會初始化或讀寫 PLC；完整範例見 [TAB 文件](tab-format.md)。
+
 ## 常見問題
 
 | 問題 | 建議 |

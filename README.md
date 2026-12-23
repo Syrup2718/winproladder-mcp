@@ -15,7 +15,7 @@
   <p><strong>繁體中文</strong> · <a href="docs/project/README.zh-CN.md">简体中文</a> · <a href="docs/project/README.en.md">English</a></p>
 </div>
 
-透過 MCP 連接 AI Agent，用自然語言描述需求，即可產生 `.ldr` 階梯圖、`.pdw` 專案或 `.spf` 監視頁。
+透過 MCP 連接 AI Agent，用自然語言描述需求，即可產生 `.ldr` 階梯圖、`.pdw` 專案、`.spf` 監視頁或 `.tab` 暫存器表。
 
 > [!IMPORTANT]
 > 本專案是非官方的離線工具，不會連線或下載程式到 PLC。
@@ -38,6 +38,7 @@
 - 為已支援的 FBs 機型直接產生 `.pdw`，可內嵌分區、網路與元件註解。
 - 讀取、分析、比較與修改 `.ldr`；依要求產生元件註解。
 - 產生獨立 `.spf` 監視頁，支援頁名、裝置、座標與顯示格式，詳見 [SPF 範圍](docs/spf-format.md)。
+- 產生單／多表 `.tab`，支援動態／固定配置、16／32-bit 值與中文註解，見 [TAB 文件](docs/tab-format.md)。
 - 寫檔前檢查 I/O、工作區政策與輸出資料，可附離線驗收案例。
 
 支援範圍見 [功能總覽](docs/project/FEATURES.md)與 [PDW 說明](docs/pdw-format.md)。
@@ -69,6 +70,8 @@ sh install.sh
 
 需要完整專案時，可指定機型並改為產生 `.pdw`；需要元件註解時一併提出。
 需要獨立監視頁時，可要求「產生 FBs-20MC 的 watch.spf，監視 R300～R308，排成三欄」。
+需要暫存器表時，可要求「把兩張 R100、R200 的資料表放進同一個 values.tab，包含
+32-bit 數值與中文註解」。固定配置請明確指定 word 長度。
 輸出預設存於 `artifacts/`，不覆寫同名檔案。
 
 產生後仍需在 WinProLadder 核對，再進行實機測試；離線驗收不代表設備行為已驗證。

@@ -107,7 +107,7 @@ safe-recovery rules.
 | --- | --- |
 | `inspect_pdw` | Inspect CPU, sections, typed coverage/unknown ranges, annotations, pages, tables and subprogram labels |
 | `generate_project_pdw` | Compile complete Ladder and an I/O contract directly for supported FBs CPUs; optionally use a local template for existing configuration |
-| `rewrite_pdw_metadata` | Retain instructions while changing names, pages, existing same-count Modbus commands or explicitly removing tables |
+| `rewrite_pdw_metadata` | Retain instructions while editing names, pages, register values, same-count Modbus commands or removing tables |
 | `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |
 | `get_pdw_artifact` | Download the new PDW |
 
@@ -116,10 +116,16 @@ This initializes shared v3.32 empty defaults with no expansion modules and suppo
 comments, status pages and bounded named subprograms through the existing compiler.
 Generation and metadata rewrites default `project_name` to the output filename stem.
 For `status_pages`, omitted/null preserves, `[]` removes and a list replaces pages. For `tables`,
-omitted/null preserves and `[]` removes; a nonempty list may only edit known Modbus tables by
-`template_name` without changing transaction count. Metadata rewrites do not rebuild sections or
+omitted/null preserves and `[]` removes. A nonempty list replaces the table set: use
+`template_name` plus `values` to retain register-cell types/comments, or `items` to specify
+nonnegative 16/32-bit values and CP950 comments. Fixed size must match word count; explicit
+`allocation_size` corrects a fixed template. Alternatively, edit known Modbus tables by
+`template_name` plus `commands` without changing transaction count. Metadata rewrites do not rebuild sections or
 network/component comments; use project generation for those. `normalize_component_names=true`
 only normalizes verified matching legacy FF padding; conflicting text is rejected.
+
+For standalone TAB creation and inspection, use `generate_register_table` and
+`inspect_register_table`; see [TAB files](tab-format.md).
 
 Templates and sources must be inside the configured workspace. Outputs are new files and never
 overwrite sources. See [PDW format](pdw-format.md) for CPU/profile, `subprogram=true`, LBL/RTS/END,

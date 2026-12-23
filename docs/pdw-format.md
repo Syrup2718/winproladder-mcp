@@ -251,11 +251,43 @@ remain unsupported. Semantics follow [FATEK FBs communication manual, section 13
 native FUN150 port mode 0 means Port4, modes 1..3 select Port1..3. SR is followed by eight WR
 words; no communication behavior is emulated. Source comments do not override encoded ports.
 
-Other specialized tables retain opaque buffers. No BTU, positioning or module parameter
-semantics are inferred from names or storage width. Initializing R/D values
-is separate from serializing a WinProLadder configuration table and remains unsupported here.
+Dynamic register-value tables use a separate observed type `0x40`, flags `0x1000` and zero
+requested-word field. Inspection reports `dynamic_register_words`, allocation `dynamic`,
+`values` and consecutive `entries` with R references. The stored word buffer and typed-cell
+buffer must agree; malformed lengths, counts, cell markers or values are rejected.
 
-`rewrite_pdw_metadata` creates a new PDW with a changed project title, status pages, known same-count Modbus command fields or explicit table removal.
+To edit an existing supported dynamic table, supply:
+
+```json
+{"tables": [{"template_name": "VALUES", "values": [11, 23, 47]}]}
+```
+
+This works through `rewrite_pdw_metadata`, or `generate_project_pdw` with a compatible
+`template_path`. The list replaces the table set; `null` preserves every original table.
+Edits retain the table name, comment, starting address, allocation flags, capacity fields and
+record trailer. Both buffers and their length/count fields are updated and decoded again.
+Dynamic resizing is bounded by the stored capacity, the R0..3839 bank and a 1000-item
+implementation limit. Known cells support nonnegative 16-bit `0..32767`, 32-bit
+`0..2147483647`, and per-cell CP950 comments with CR/LF. `values` retains each existing type
+and comment; `items` explicitly sets `value`, `bits` and `comment`. Fixed allocation uses
+flags `0x1001` and matching size fields, which must equal the serialized word count for new
+outputs. Inspection retains inconsistent source settings with `allocation_valid=false` and
+warnings. An explicit `allocation_size` correction is permitted for fixed templates; no silent
+correction is made. Negative/float/unsigned-high values and other banks remain unsupported.
+New PDW tables, changed starting addresses and allocation-mode conversion are unsupported;
+standalone [TAB generation](tab-format.md) needs no project template.
+
+The user-confirmed FBs-20MC example contains R200=1000, R201=1200 and R202=1400 with dynamic
+allocation. Public tests use independently constructed synthetic values; the original export
+stays outside the repository. Offline round-trip and preservation checks do not establish
+WinProLadder GUI import/save behavior for edited or resized tables. These are project table
+values, not PLC writes or modifications to the stored PLC-memory blocks.
+
+Other specialized tables retain opaque buffers. No BTU, positioning or module parameter
+semantics are inferred from names or storage width. Live R/D initialization remains unsupported.
+
+`rewrite_pdw_metadata` creates a new PDW with a changed project title, status pages, dynamic
+register-table values, known same-count Modbus command fields or explicit table removal.
 It supports inspected populated programs without recompiling their instructions. Both stored
 memories and every unrelated tail record (including unknown records and annotations) must remain
 byte-identical after reparse. Omitted page/table arguments preserve even opaque source records.

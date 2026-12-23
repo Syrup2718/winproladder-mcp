@@ -35,6 +35,7 @@ def test_public_release_gate_rejects_private_project_and_binary_paths():
         "output.ldr",
         "monitor.spf",
         "nested/MONITOR.SPF",
+        "native/TABLE.TAB",
         "capture.png",
         "docs/research/x.md",
     ]:

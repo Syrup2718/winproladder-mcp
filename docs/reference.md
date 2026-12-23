@@ -103,7 +103,7 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 | --- | --- |
 | `inspect_pdw` | 先查主機、分區、指令覆蓋／未知範圍、註解、狀態頁、表格及副程式標籤 |
 | `generate_project_pdw` | 八種已支援 FBs 機型可直接生成；可選用相容本機範本沿用設定，接受完整 Ladder 與 I/O 契約 |
-| `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有等筆數 Modbus 命令或明確移除表格 |
+| `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令或移除表格 |
 | `generate_pdw` | 舊的一／兩列等長 X→Y 相容介面；一般專案使用 `generate_project_pdw` |
 | `get_pdw_artifact` | 下載新產生的 PDW |
 
@@ -111,7 +111,12 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 空白預設值且無擴充模組。可嵌入分區、註解、狀態頁與限定具名副程式。
 生成與 metadata 改寫的 `project_name` 省略時使用輸出檔名主體。
 `status_pages`：省略／null 保留、`[]` 移除、清單替換；`tables`：省略／null 保留、
-`[]` 移除，非空清單僅可依 `template_name` 編輯已知 Modbus 表格，筆數必須不變。
+`[]` 移除；非空清單依 `template_name` 指定既有表格，以 `values` 編輯動態暫存器表，
+或以 `commands` 編輯等筆數 Modbus 表格。清單替換全部表格，不會自動保留未列出的表格。
+暫存器表保留地址與配置模式，支援非負 16／32-bit 值及逐項 CP950 註解；`values` 保留
+原型態／註解，`items` 可明確指定。固定配置必須等於 word 長度，需修正時明確傳入
+`allocation_size`。獨立輸出使用 `generate_register_table`，讀取使用 `inspect_register_table`；
+參數與範例見 [TAB 文件](tab-format.md)。
 metadata 改寫不接受分區或網路／元件註解重建；需要重建時使用專案生成工具。
 `normalize_component_names=true` 僅正規化已確認一致的舊 FF padding，不能修復互相矛盾的文字。
 

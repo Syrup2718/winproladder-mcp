@@ -8,8 +8,8 @@ documents rather than in `AGENTS.md`.
 
 WinProLadder MCP is an **offline file tool**. It accepts MCP requests, constructs or reads a
 typed Ladder model, validates it, and writes downloadable `.ldr`, `.pdw`, or component-comment
-artifacts, plus standalone `.spf` monitor pages. It does not operate WinProLadder, download to a
-PLC, or claim real-machine behavior.
+artifacts, plus standalone `.spf` monitor pages and `.tab` register tables. It does not operate
+WinProLadder, download to a PLC, or claim real-machine behavior.
 
 Generated files belong in `artifacts/`. Private interoperability evidence is maintained outside
 the public repository; public tests use synthetic, project-owned fixtures.
@@ -78,6 +78,7 @@ This prevents further drift without requiring a core refactor.
 | PDW format | `pdw.py`, `pdw_project.py`, `pdw_modules.py`, `pdw_tables.py` | Direct FBs initialization, optional template-based generation and program-preserving metadata edits with separate format limits |
 | Supporting artifacts | `component_comments.py` | CP950/Big5 component-comment exports |
 | Monitor-page artifacts | `spf.py` | Standalone SPF framing using the existing typed PDW status-page codec; bounded parse and emitted-byte comparison |
+| Register-table artifacts | `register_tables.py`, `tab.py` | Typed 16/32-bit register cells, allocation/comment preservation, and ordered multi-table TAB resources using the shared PDW record codec |
 | PDW instruction inspection | `pdw_analysis.py` | Typed segmentation, label-directory evidence and policy/annotation diagnostics; called by Service |
 
 The large `ir.py` is currently both the domain schema and the instruction codec dispatcher.

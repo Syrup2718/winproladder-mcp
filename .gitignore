@@ -40,6 +40,8 @@ tmp/
 *.hexdump
 *.ldr
 *.pdw
+*.spf
+*.tab
 
 # Private interoperability evidence (kept outside the public repository)
 samples/

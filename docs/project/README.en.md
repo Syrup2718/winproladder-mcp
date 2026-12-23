@@ -15,8 +15,8 @@
   <p><a href="../../README.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
-Connect an AI agent through MCP, describe your requirements, and generate `.ldr` ladder diagrams
-or `.pdw` projects and standalone `.spf` monitor pages.
+Connect an AI agent through MCP, describe your requirements, and generate `.ldr` ladder diagrams,
+`.pdw` projects, standalone `.spf` monitor pages and `.tab` register tables.
 
 > [!IMPORTANT]
 > This is an unofficial offline tool. It does not connect to or download programs to a PLC.
@@ -39,10 +39,11 @@ or `.pdw` projects and standalone `.spf` monitor pages.
 - Create `.pdw` projects directly for supported FBs CPUs, without a template.
 - Read, analyze, compare and modify `.ldr` files; generate component comments on request.
 - Generate standalone `.spf` monitor pages with names, references, coordinates and display formats.
+- Generate single/multi-table `.tab` files with dynamic/fixed allocation, 16/32-bit values and CP950 comments.
 - Check I/O, workspace policy and emitted data before writing, with optional offline acceptance cases.
 
 See [Features](FEATURES.en.md), [PDW support](../pdw-format.md) and
-[SPF monitor pages](../spf-format.en.md) for the exact scope.
+[SPF monitor pages](../spf-format.en.md) / [TAB tables](../tab-format.md) for the exact scope.
 
 ## Install
 
@@ -73,6 +74,8 @@ Tell the agent the control conditions and physical I/O, for example:
 For a complete project, specify the CPU and request `.pdw` instead. Ask explicitly for component
 comments when needed. For a standalone monitor page, ask for an FBs-20MC `watch.spf` monitoring
 R300–R308 in three columns. Outputs default to `artifacts/`; existing files are never overwritten.
+For register tables, ask to put two tables at R100 and R200 into one `values.tab`, with 32-bit
+values and CP950 comments. Specify the word count explicitly for fixed allocation.
 
 Check the generated file in WinProLadder before hardware testing. Passing offline acceptance
 does not establish physical-machine behavior.

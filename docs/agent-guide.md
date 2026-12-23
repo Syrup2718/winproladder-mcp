@@ -70,12 +70,14 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `get_ldr_artifact` | 下載生成的 `.ldr` |
 | `get_pdw_artifact` | 下載生成或改寫的 `.pdw` |
 | `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格及指令覆蓋／未知範圍與標籤連結 |
-| `rewrite_pdw_metadata` | 修改名稱、狀態頁及既有等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可明確要求舊名稱 padding 正規化 |
+| `rewrite_pdw_metadata` | 修改名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可要求舊名稱 padding 正規化 |
 | `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
 | `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |
 | `generate_component_comments` | 產生元件註解 `.txt` |
 | `generate_status_page` | 產生獨立 `.spf` 監視頁，參數與限制見 [SPF 文件](spf-format.md) |
 | `inspect_status_page` | 檢查工作區內相容的 `.spf` 監視頁 |
+| `generate_register_table` | 直接產生單／多表 `.tab`，支援動態／固定配置、16／32-bit 數值與 CP950 註解 |
+| `inspect_register_table` | 檢查 `.tab` 的配置、型態、註解與值；限制見 [TAB 文件](tab-format.md) |
 | `generate_control_ldr` | 單一控制配方 |
 | `generate_system_ldr` | 多個獨立配方 |
 | `generate_sequence_ldr` | 順序控制 |

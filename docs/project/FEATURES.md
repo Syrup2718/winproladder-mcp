@@ -7,14 +7,17 @@
 本頁說明目前原始碼的公開能力與邊界。精確 schema 與個別指令限制請查詢 MCP 的
 `get_capabilities` 和 `get_instruction_capabilities`；後者未指定 family 時會列出族群。
 
-v1.3.2 新增獨立 `.spf` 監視頁生成與檢查，目前限 FBs-20MC 的已知 header 及單頁格式。
-頁面內的儲存顯示值與 PLC 即時值分開處理，詳細限制見 [SPF 文件](../spf-format.md)。
+v1.3.2 新增獨立 `.spf` 監視頁及單／多表 `.tab` 生成與檢查，均限 FBs-20MC 已知 header。
+SPF 每檔一頁，TAB 每檔 1～100 張表。表格支援動態／固定配置、非負 16／32-bit 值及
+CP950 註解；檔案儲存值與 PLC 即時值分開。詳見 [SPF](../spf-format.md) 與 [TAB](../tab-format.md)。
 
 自 v1.3.1 起支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN 無範本直接生成：
 省略 `template_path` 並使用對應 profile，自行建立 v3.32 共用空白設定與編碼 seed，
 不需安裝 WinProLadder 或提供私人範本。需要沿用既有設定時可提供相容本機範本。
 
 同時保留檢查、專案名稱、分區、中文註解、狀態頁、既有通訊表格欄位與具名副程式功能。
+暫存器表可依範本更新非負 16／32-bit 值與註解，並直接產生動態／固定配置 `.tab`；
+固定配置需與 word 長度一致。限制見 [TAB 文件](../tab-format.md)。
 八份直接生成的空白網路檔已有使用者 GUI 開啟／顯示確認；另存回讀與實機證據另行記錄。
 副程式僅限參數區塊複製加具名呼叫形式；一般控制流程與 FUNC199 仍有限制。
 詳見 [PDW 範圍](../pdw-format.md)與 [驗證紀錄](../verification.md)。
@@ -26,6 +29,7 @@ v1.3.2 新增獨立 `.spf` 監視頁生成與檢查，目前限 FBs-20MC 的已�
 | `.ldr` | WinProLadder 階梯圖檔案 |
 | `.pdw` | 已支援 FBs 機型直接生成或本機範本生成，含分區、註解及模組紀錄 |
 | `.spf` | 獨立監視頁；`generate_status_page` 產生、`inspect_status_page` 檢查，見 [SPF 範圍](../spf-format.md) |
+| `.tab` | 獨立單／多表暫存器資料；`generate_register_table` 產生、`inspect_register_table` 檢查 |
 | `.ldr.design.json` | 高階產生器的設計、假設與元件配置 |
 | `.txt` | 使用者明確要求時產生的元件註解表 |
 
@@ -85,11 +89,12 @@ v1.3.2 新增獨立 `.spf` 監視頁生成與檢查，目前限 FBs-20MC 的已�
 
 ## MCP 工具
 
-目前原始碼提供 27 個工具，分為六組：
+目前原始碼提供 29 個工具，分為七組：
 
 - 產生：`generate_common_fun_ldr`、`generate_control_ldr`、`generate_sequence_ldr`、`generate_system_ldr`、`generate_ldr`、`generate_component_comments`
 - 驗證：`validate_ladder`、`simulate_ladder`
 - 監視頁：`generate_status_page`、`inspect_status_page`
+- 暫存器表：`generate_register_table`、`inspect_register_table`，交付獨立 `.tab`
 - PDW：`inspect_pdw`、`rewrite_pdw_metadata`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
 - 讀取與修改：`inspect_ldr`、`read_ldr`、`analyze_ldr`、`compare_ldr`、`modify_network`、`export_ldr`、`get_ldr_artifact`
 - 說明與查詢：`get_capabilities`、`get_design_guide`、`get_instruction_capabilities`、`get_manual_reference`、`inspect_rtc_snapshot`

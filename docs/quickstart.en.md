@@ -64,6 +64,15 @@ monitor page, requires no Ladder `io_contract`, and does not read or write a PLC
 Support is limited to the observed FBs-20MC header and one page per file;
 see [SPF support](spf-format.en.md) for parameters and verification limits.
 
+## 7. Generate single/multi-table TAB files
+
+> Put two register tables at R100 and R200 into one values.tab, with 32-bit values and CP950 comments.
+
+The agent uses `generate_register_table`; `table` accepts one object or a list, with up to 100
+uniquely named tables. `inspect_register_table` reads them all. Dynamic allocation omits a fixed
+size; fixed allocation requires an explicit `allocation_size` equal to word count. Each 32-bit
+cell occupies two words. Files do not initialize, read or write a PLC. See [TAB support](tab-format.md).
+
 ## FAQ
 
 | Problem | Suggestion |

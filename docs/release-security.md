@@ -42,7 +42,7 @@
 - checkout 已標記為隔離公開工作樹且預設為乾淨；
 - tracked files 與所有可達歷史不含受限制路徑或副檔名；
 - HEAD 內容沒有常見 token、private key 或個人絕對路徑；
-- Ruff format/lint、strict mypy、pytest、coverage、27 個 MCP tools、Common FUN、
+- Ruff format/lint、strict mypy、pytest、coverage、29 個 MCP tools、Common FUN、
   LDR 生成／回讀及 workspace audit 全部通過。
 
 原生 `.spf` 匯出與 `.ldr`、`.pdw` 一樣屬於受限制候選檔案與歷史；公開 SPF 測試

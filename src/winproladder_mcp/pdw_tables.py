@@ -4,6 +4,71 @@ import hashlib
 import struct
 from typing import Any
 
+from .register_tables import (
+    RegisterTableItem,
+    RegisterTableSpec,
+    decode_register_buffers,
+    register_buffers,
+)
+from .registers import register_span
+
+
+def _edit_register_words(
+    payload: bytes, checksum: bytes, values: Any, *, items: Any = None, allocation_size: Any = None
+) -> tuple[int, bytes, bytes]:
+    decoded = read_table(0x1015, payload, checksum)
+    if decoded["data_interpretation"] not in {"dynamic_register_words", "fixed_register_words"}:
+        raise ValueError("Value edits require a supported register-table template")
+    if items is None:
+        if not isinstance(values, list) or not 1 <= len(values) <= 1000:
+            raise ValueError("Dynamic register values require 1..1000 integers within capacity")
+        previous = decoded["items"]
+        items = [
+            {**(previous[i] if i < len(previous) else {}), "value": value}
+            for i, value in enumerate(values)
+        ]
+    if not isinstance(items, list) or not 1 <= len(items) <= 1000:
+        raise ValueError("Register edits require 1..1000 typed items")
+    checked_items = [RegisterTableItem.model_validate(item) for item in items]
+    if (
+        allocation_size is None
+        and [item.model_dump() for item in checked_items] == decoded["items"]
+    ):
+        return 0x1015, payload, checksum
+    if allocation_size is not None and decoded["allocation"] != "fixed":
+        raise ValueError("Only fixed tables accept an explicit allocation_size correction")
+    table = RegisterTableSpec.model_validate(
+        {
+            "name": decoded["name"],
+            "comment": decoded["comment"],
+            "start_ref": decoded["start_ref"],
+            "allocation": decoded["allocation"],
+            "allocation_size": decoded["allocation_size"]
+            if allocation_size is None
+            else allocation_size,
+            "items": checked_items,
+        }
+    )
+    _, pos = _strings(payload, 3, terminated=True)
+    # Retain the exact sampled name/reference/allocation header and trailer.
+    prefix = bytearray(payload[: pos + 10])
+    if allocation_size is not None:
+        struct.pack_into("<HH", prefix, pos + 6, allocation_size, allocation_size)
+    result = bytes(prefix)
+    if (
+        table.allocation == "dynamic"
+        and sum(i.bits // 16 for i in table.items) > decoded["capacity_words"]
+    ):
+        raise ValueError("Dynamic register values exceed stored capacity")
+    for buffer in register_buffers(table.items):
+        result += len(buffer).to_bytes(4, "little") + buffer
+    if len(result) > 65535:
+        raise ValueError("Register table record exceeds 65535 bytes")
+    encoded = (0x1015, result, checksum)
+    if read_table(*encoded)["items"] != [item.model_dump() for item in table.items]:
+        raise ValueError("Register emitted-value verification failed")
+    return encoded
+
 
 def _strings(payload: bytes, count: int, *, terminated: bool) -> tuple[list[bytes], int]:
     pos = 0
@@ -37,6 +102,7 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
         connection_table = kind == 0x20000002
         pos += 10
         buffers = []
+        raw_buffers = []
         for _ in range(2):
             if pos + 4 > len(payload):
                 raise ValueError("Truncated PDW table buffer length")
@@ -46,6 +112,7 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
                 raise ValueError("Truncated PDW table buffer")
             data = payload[pos : pos + length]
             pos += length
+            raw_buffers.append(data)
             info: dict[str, Any] = {"bytes": length, "sha256": hashlib.sha256(data).hexdigest()}
             if connection_table:
                 if len(data) < 4:
@@ -84,6 +151,42 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
             buffers.append(info)
         if pos != len(payload):
             raise ValueError("Unexpected bytes after PDW table buffers")
+        register_data: dict[str, Any] = {}
+        dynamic = (flags, requested) == (0x1000, 0)
+        fixed = flags == 0x1001 and requested == capacity and requested > 0
+        if kind == 0x40 and checksum == b"\0\0" and (dynamic or fixed):
+            ref = strings[2].decode("ascii")
+            items = decode_register_buffers(raw_buffers)
+            RegisterTableSpec(
+                name=strings[0].decode("cp950"),
+                comment=strings[1].decode("cp950"),
+                start_ref=ref,
+                items=items,
+                allocation="dynamic",
+            )
+            word_count = sum(item.bits // 16 for item in items)
+            if dynamic and word_count > capacity:
+                raise ValueError("Register values exceed stored capacity")
+            address = int(ref[1:])
+            entries = []
+            for item in items:
+                entries.append({"ref": f"R{address}", "value": item.value})
+                address += item.bits // 16
+            register_data = {
+                "allocation": "dynamic" if dynamic else "fixed",
+                "allocation_size": None if dynamic else requested,
+                "allocation_valid": dynamic or requested == word_count,
+                "allocation_warnings": []
+                if dynamic or requested == word_count
+                else [
+                    f"Fixed allocation {requested} differs from serialized word count {word_count}"
+                ],
+                "value_encoding": "nonnegative_int16_int32",
+                "values": [item.value for item in items],
+                "items": [item.model_dump() for item in items],
+                "value_word_count": word_count,
+                "entries": entries,
+            }
         return {
             "name": strings[0].decode("cp950"),
             "comment": strings[1].decode("cp950"),
@@ -92,6 +195,8 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
             "flags_raw": flags,
             "data_interpretation": "general_connection_commands"
             if connection_table
+            else f"{register_data['allocation']}_register_words"
+            if register_data
             else "modbus_commands"
             if buffers and "commands" in buffers[0]
             else "opaque",
@@ -100,6 +205,7 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
             "buffers": buffers,
             "representation": "modern",
             "checksum": "not_verified",
+            **register_data,
         }
     if tag != 0x1005:
         raise ValueError("Unsupported PDW table record")
@@ -185,7 +291,6 @@ def decode_modbus_command(words: list[int]) -> dict[str, Any]:
         or (command == 3 and length != 1)
     ):
         raise ValueError("Invalid Modbus transaction direction/broadcast/length")
-    from .registers import register_span
 
     ref = f"{'R' if master == 12 else 'D'}{address}"
     register_span(ref, length, writable=command == 1)
@@ -210,6 +315,26 @@ def encode_tables(
         }
         output = []
         for table in tables:
+            if isinstance(table, dict) and set(table) - {"allocation_size"} in (
+                {"template_name", "values"},
+                {"template_name", "items"},
+            ):
+                name = table["template_name"]
+                if not isinstance(name, str) or name not in sources:
+                    raise ValueError("Dynamic register edits require an existing template_name")
+                _, payload, checksum = sources[name]
+                if "allocation_size" in table and type(table["allocation_size"]) is not int:
+                    raise ValueError("Explicit allocation_size correction requires an integer")
+                output.append(
+                    _edit_register_words(
+                        payload,
+                        checksum,
+                        table.get("values"),
+                        items=table.get("items"),
+                        allocation_size=table.get("allocation_size"),
+                    )
+                )
+                continue
             if (
                 not isinstance(table, dict)
                 or set(table) != {"template_name", "commands"}

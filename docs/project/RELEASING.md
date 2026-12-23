@@ -9,8 +9,10 @@
 確認 `git status --short`、`git diff --check` 與全部差異，保留現有工作。
 版本須在 `pyproject.toml`、`src/winproladder_mcp/__init__.py` 及 `uv.lock` 一致。
 同步中英文首頁、功能總覽、CHANGELOG、發布說明、工具數與能力限制。
+1.3.2 應包含 SPF、單／多表 TAB 與 PDW 暫存器表編輯，共 29 個工具；固定配置依
+word 長度驗證。核對單表與合併 TAB 的 GUI 證據，勿將部分回讀或顯示成功擴大為實機驗證。
 
-私人 PDW、LDR、SPF、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
+私人 PDW、LDR、SPF、TAB、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
 只 stage 經複核的原始碼、測試、設定與文件，不使用 `git add -A`。
 遵守 [公開發布安全](../release-security.md)：發布須從隔離公開 checkout 進行，
 只移植已審核的檔案，不合併私人 Git 歷史或複製 `.git`。
@@ -41,6 +43,10 @@ pwsh -File scripts/check_public_release.ps1
 不得使用 `-AllowDirty` 作為發布結果，不得略過或降低任何檢查。
 遠端跨平台 CI 亦須通過；本機 Windows 檢查不能替代 Linux/macOS CI。
 GUI 開啟、GUI 另存回讀、離線模擬、GUI 編譯與實體 PLC 驗證須分別記錄。
+
+`main` push 會啟動 TDQS 工作流程；GitHub Actions 需設定 repository secret
+`TDQS_API_KEY` 並允許 bot 回寫徽章。成功後建立新報告、更新三語 README 的連結；
+原始工具 JSON 與評分報告留在 Actions artifacts。評分不取代上述任何專案驗證。
 
 ## 3. 合併 main
 

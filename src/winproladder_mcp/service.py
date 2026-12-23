@@ -40,8 +40,10 @@ from .pdw_project import build as build_pdw_project
 from .pdw_project import parse as parse_pdw_project
 from .profiles import default_header as default_header
 from .profiles import header_profile as header_profile
+from .register_tables import RegisterTableSpec
 from .runtime import execution_order
 from .spf import parse_spf, render_spf
+from .tab import parse_tab, render_tab
 
 
 class Service:
@@ -438,6 +440,58 @@ class Service:
             "display": decoded.details,
             "record_trailer_hex": data[-8:-6].hex(),
             "record_trailer_status": "opaque; not a verified checksum",
+        }
+
+    def write_register_table(
+        self, name: str, table: RegisterTableSpec | list[RegisterTableSpec]
+    ) -> dict[str, Any]:
+        """Decode emitted TAB fields before exclusive output writing."""
+        data = render_tab(table)
+        decoded = parse_tab(data)
+        target = self._new_output_path(name, ".tab")
+        with target.open("xb") as stream:
+            stream.write(data)
+        return {
+            "path": str(target),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "format": "tab",
+            "model": "FBs-20MC",
+            "table": decoded.tables[0] if len(decoded.tables) == 1 else None,
+            "tables": decoded.tables,
+            "table_count": len(decoded.tables),
+            "verification": {
+                "offline": "Table fields and duplicate value buffers decoded and compared",
+                "mcp_simulation": "not applicable to table files",
+                "gui": "not verified for this artifact",
+                "real_plc": "not verified",
+            },
+            "warnings": [
+                "TAB framing is limited to observed FBs-20MC table resources",
+                "Project table values do not write or initialize a PLC",
+                "The record trailer is not a verified checksum",
+            ],
+        }
+
+    def inspect_register_table(self, path: str) -> dict[str, Any]:
+        source = (self.root / path).resolve(strict=True)
+        if not source.is_relative_to(self.root) or source.suffix.lower() != ".tab":
+            raise ValueError("Read path must be a .tab file inside workspace")
+        if not source.is_file() or source.stat().st_size > MAX_SIZE:
+            raise ValueError("Not a file or exceeds 16 MiB limit")
+        with source.open("rb") as stream:
+            data = stream.read(MAX_SIZE + 1)
+        decoded = parse_tab(data)
+        return {
+            "path": str(source),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "format": "tab",
+            "model": "FBs-20MC",
+            "table": decoded.tables[0] if len(decoded.tables) == 1 else None,
+            "tables": decoded.tables,
+            "table_count": len(decoded.tables),
+            "record_trailer_hex": data[-8:-6].hex() if len(decoded.tables) == 1 else None,
         }
 
     def write_component_comments(

@@ -80,3 +80,19 @@ These are offline framing and field checks. They do not establish GUI import, sa
 physical PLC behavior for generated artifacts. Ladder simulation does not apply to monitor pages.
 Other CPUs, multiple pages and unknown flags remain unsupported; existing PDW status-page support
 does not extend those SPF boundaries. See [SPF support](spf-format.en.md).
+
+## TAB register-table GUI display evidence
+
+On 2026-12-23 the user supplied WinProLadder screenshots of four generated TAB artifacts:
+dynamic 16-bit cells, fixed mixed 16/32-bit cells (six words), dynamic 32-bit cells (eight
+words), and a four-word fixed table ending at R3839. Values, widths, Chinese comments,
+allocation lengths and address ranges matched, including 32767, 65535, 65536 and 2147483647.
+See [TAB evidence](tab-format.md) for exact filenames and SHA-256 hashes.
+
+This establishes user-reported GUI import/display for those artifacts. A subsequently supplied
+three-table `w.tab` retains exactly the dynamic-16 and fixed-mixed table record bytes from two
+test artifacts, establishing native export/read-back for those two records. No exported
+comparison was supplied for the other two cases. The user also confirmed normal GUI import/display
+of the combined four-table file by text; no saved-back export was provided for that file.
+There is no physical PLC evidence. Ladder
+simulation does not apply. Screenshots/exports remain outside Git; new artifacts need GUI checks.

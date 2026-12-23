@@ -77,7 +77,8 @@ def capabilities() -> dict[str, Any]:
             "null preserves exact pages, [] removes, list replaces; cached text is not live data",
             "tables": "modern/legacy framing inspection; general connection command structure; "
             "null preserves, [] removes; new table definitions rejected; "
-            "type 0x20000002 is communication commands, not integer values",
+            "type 0x20000002 is communication commands, not integer values; "
+            "type 0x40 dynamic/fixed R tables expose matching typed values and comments",
             "populated_projects": "inspection of sampled main/subprogram extents and R/D "
             "comment tables; unverified memory mappings reported; generation remains strict",
             "status": "supported_sample_bound",
@@ -116,6 +117,10 @@ def capabilities() -> dict[str, Any]:
             "modbus_tables": "Decode register transactions from known M-BUS buffers; edit existing "
             "tables using template_name+commands with unchanged count and reserved bytes; "
             "arbitrary table creation, bit transactions and hardware parameters remain unsupported",
+            "register_value_tables": "Existing R0..3839 templates: template_name+values retains "
+            "cell types/comments; template_name+items edits value/bits/comment. Dynamic/fixed "
+            "allocation retained, 1..1000 nonnegative 16/32-bit cells; both buffers verified. "
+            "No new PDW tables or live PLC writes; standalone TAB creation available",
             "opaque_initial_memory": "Retained only when compiled program and component records "
             "are byte-identical to the template; changed contexts are rejected",
             "modules": {
@@ -152,6 +157,7 @@ def capabilities() -> dict[str, Any]:
             "delete_network_in_new_file",
             "generate_component_comments_file",
             "generate_status_page_file",
+            "generate_register_table_file",
         ],
         "ir": "Prefer condition Boolean expressions; legacy steps use left-fold semantics.",
         "address_subset": {
@@ -192,6 +198,16 @@ def capabilities() -> dict[str, Any]:
             "verification": "Emitted-byte framing and typed fields; GUI import not verified",
             "record_trailer": "opaque; not a verified checksum",
             "writes": "new files only; never overwrite; cached values are placeholders",
+        },
+        "register_table": {
+            "generate_tool": "generate_register_table",
+            "inspect_tool": "inspect_register_table",
+            "artifact": "Standalone .tab, 1..100 uniquely named tables, observed FBs-20MC framing",
+            "allocation": "dynamic or fixed; fixed requires explicit allocation_size",
+            "values": "nonnegative 16/32-bit, CP950 table/cell comments, R0..3839",
+            "verification": "Both buffers and emitted fields compared; selected single/multi-table "
+            "GUI imports user-confirmed; new artifacts and physical PLC remain unverified",
+            "writes": "new files only; no PLC access or memory initialization",
         },
         "manual_reference_tool": "get_manual_reference",
         "rtc_snapshot_tool": "inspect_rtc_snapshot (no PLC connection)",
@@ -701,7 +717,7 @@ def capabilities() -> dict[str, Any]:
             "new optimized files still need GUI import verification",
         },
         "no_plc_connection": True,
-        "writes": "new .ldr and requested component-comment .txt files only; never overwrite",
+        "writes": "New .ldr/.pdw/.spf/.tab and requested component-comment .txt; never overwrite",
         "start_stop_example": start_stop().model_dump(),
         "schema": Ladder.model_json_schema(),
     }
@@ -724,6 +740,7 @@ def capability_summary() -> dict[str, Any]:
         "generation_failure_diagnostics",
         "component_comments",
         "status_page",
+        "register_table",
         "inference_notice",
         "manual_reference_tool",
         "rtc_snapshot_tool",

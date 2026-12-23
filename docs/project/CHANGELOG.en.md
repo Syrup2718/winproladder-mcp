@@ -8,17 +8,24 @@ export is not mistaken for verification of every generated variant.
 
 ## 1.3.2 — Release preparation
 
-- Added `generate_status_page` and `inspect_status_page` for standalone `.spf` monitor pages,
-  offline inspection and MCP download. Initial support uses the observed FBs-20MC header and
-  one page per file, reusing the typed PDW status-page schema. New artifacts need GUI import checks.
-- Inspection reports references separately from stored display text. Generation uses `0`/`OFF`
-  placeholders and has no custom cached-text parameter; it does not write PLC registers.
-  Native exports confirm separate R300–R308 references and stored strings `101`–`109`.
-- Increased the MCP tool count from 25 to 27, retaining 131 Common evidence keys and runtime dependencies.
-- Updated multilingual home pages, quick starts, format and verification references, and release
-  instructions; added the demo video to the home pages.
-- Excluded native `.spf` files from public releases and shortened repeated MCP schema descriptions
-  while retaining the existing tool-list size gates.
+- Added SPF monitor-page and single/multi-table TAB generation/inspection: **29 tools**, up
+  from 25, with 131 Common evidence keys and no new runtime dependency.
+- TAB supports 1..100 tables, dynamic/fixed allocation, nonnegative 16/32-bit values and multiline
+  CP950 comments. Fixed size must equal word count. Single-object calls remain supported;
+  inspection reports every table and the table count.
+- Existing PDW register tables retain types/comments through value edits, or accept explicit
+  items and fixed-size correction. Program, both memories and unrelated records stay unchanged.
+  New PDW table creation remains unsupported.
+- User-confirmed GUI import/display covers four single TAB files and their four-table combined
+  file. Native multi-table export retains two generated table records exactly. Other artifacts,
+  saved-back comparisons and physical PLC verification retain separate evidence scopes.
+- SPF remains limited to the observed FBs-20MC header and one page. References and stored text
+  are separate; generated cached text is `0`/`OFF`. No PLC access or Ladder simulation for TAB/SPF.
+- Aligned multilingual home pages, usage, format, verification and release documents; video
+  previews use high-resolution 16:9 thumbnails. Main pushes can refresh TDQS reports/badges.
+  Native SPF/TAB files remain excluded from public source evidence.
+- Removed code indentation and redundant schema titles while retaining descriptions, constraints,
+  payload-size gates and all validation checks.
 
 ## 1.3.1 — 2026-12-08
 
