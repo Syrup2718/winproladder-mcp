@@ -22,9 +22,15 @@
 
 ## 演示视频
 
-[![观看 WinProLadder MCP 演示视频](https://img.youtube.com/vi/Ca4wp7I-jjk/hqdefault.jpg)](https://youtu.be/Ca4wp7I-jjk)
-
-[在 YouTube 观看完整演示](https://youtu.be/Ca4wp7I-jjk)。
+<p align="center">
+  <a href="https://youtu.be/Ca4wp7I-jjk">
+    <img src="https://i.ytimg.com/vi/Ca4wp7I-jjk/maxresdefault.jpg" alt="观看 3 分钟演示" width="800">
+    <br>
+    <strong>▶ 观看 3 分钟演示</strong>
+  </a>
+  <br>
+  <sub>从自然语言需求到 WinProLadder 梯形图</sub>
+</p>
 
 ## 功能
 

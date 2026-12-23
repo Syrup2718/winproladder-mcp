@@ -159,10 +159,16 @@ class PdwSection(BaseModel):
 
 class PdwStatusItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    ref: str = Field(min_length=2, max_length=11)
-    column_raw: int = Field(strict=True)
-    row: int = Field(strict=True, ge=1, le=65535)
-    display_format: Literal["decimal", "binary", "hex", "text", "unsigned", "float"] = "decimal"
+    ref: str = Field(
+        min_length=2,
+        max_length=11,
+        description="Device address, e.g. R300; not its value.",
+    )
+    column_raw: int = Field(strict=True, description="Column: 0, 3, 6 or 9.")
+    row: int = Field(strict=True, ge=1, le=65535, description="One-based row; unique cell.")
+    display_format: Literal["decimal", "binary", "hex", "text", "unsigned", "float"] = Field(
+        default="decimal", description="Display only; no device write."
+    )
 
     @model_validator(mode="after")
     def check(self) -> "PdwStatusItem":
@@ -174,8 +180,16 @@ class PdwStatusItem(BaseModel):
 
 class PdwStatusPage(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str = Field(min_length=1, max_length=100)
-    items: list[PdwStatusItem] = Field(default_factory=list, max_length=1000)
+    name: str = Field(
+        min_length=1,
+        max_length=100,
+        description="1..100 CP950 bytes; no controls.",
+    )
+    items: list[PdwStatusItem] = Field(
+        default_factory=list,
+        max_length=1000,
+        description="Monitor cells; empty page allowed.",
+    )
 
     @field_validator("name")
     @classmethod

@@ -299,12 +299,11 @@ def build_server(
             ),
         ] = False,
     ) -> dict[str, Any]:
-        """Return server-wide support, policies and limits as metadata only.
+        """Return server support, version, policies, workspace and delivery limits as metadata only.
 
-        Includes build/version, generation and simulation scope, architecture policy, workspace,
-        output directory and artifact delivery. detail=true expands instruction-specific limits.
-        This never reads or modifies program content; use modify_network to edit one network.
-        PLC access and artifact rename/delete are intentionally outside this offline server.
+        Use detail=true for full instruction/generation/simulation limits;
+        get_instruction_capabilities selects native FUN. Reads no program content;
+        modify_network edits logic. No PLC access or artifact rename/delete tools.
         """
         base = capabilities() if detail or not compact_responses else capability_summary()
         result = {
@@ -364,10 +363,11 @@ def build_server(
             ),
         ] = None,
     ) -> dict[str, Any]:
-        """Find native FUN by task; omit family for the selection guide (linear scaling: LCNV).
+        """Find native FUN by task; omit family for the selection guide and valid identifiers.
 
-        Pass family for limits/evidence. get_manual_reference covers PLC legality;
-        get_capabilities covers server support. Unknown families are rejected.
+        Pass family for operand limits and encoding/simulation evidence. Scaling: LCNV
+        (linear conversion). get_manual_reference covers PLC legality; get_capabilities
+        covers server support. Unknown families fail.
         """
         if family is None:
             families = instruction_families()
@@ -423,14 +423,12 @@ def build_server(
             ),
         ] = False,
     ) -> dict[str, Any]:
-        """Return offline workflow guidance for designing supported WinProLadder programs.
+        """Return generation workflow, tool selection, recipes and acceptance-test patterns.
 
-        Use this before generation to choose a control, sequence, system or custom-Ladder tool and
-        to obtain acceptance-test patterns. With detail=false it returns compact control recipes,
-        architecture policy and workflow; detail=true adds instruction notes, complete examples
-        and the Ladder IR schema. This is not runtime capability metadata (get_capabilities),
-        instruction operand evidence (get_instruction_capabilities), or manual/RTC reference data
-        (get_manual_reference), and it does not validate IR or create a file.
+        Use before designing a program; detail=true adds examples and Ladder IR schema.
+        get_capabilities reports runtime support, get_instruction_capabilities supplies operand
+        evidence, and get_manual_reference covers PLC/RTC semantics.
+        This does not validate IR or create a file.
         """
         if compact_responses and not detail:
             return {
@@ -682,10 +680,13 @@ def build_server(
             ),
         ] = None,
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Generate .ldr from native FUN entries with series EN.
+        """Generate a new .ldr from native FUN entries, one network per function with series EN.
 
-        Prefer native FUN (scaling: lcnv). get_instruction_capabilities gives setup/evidence;
-        LCNV needs an initialized table and has no offline model.
+        Use for parameterized operations; generate_control_ldr handles recipes, generate_ldr
+        accepts complete IR. get_instruction_capabilities supplies setup/evidence; lcnv (LCNV)
+        needs an initialized table and has no offline model. Physical entries need target_profile.
+        Checks policy, writers and acceptance; failure writes nothing. Returns artifact, SHA-256
+        and warnings; never overwrites.
         """
         common_spec = CommonFunSpec.model_validate(spec)
         physical_types = common_fun_physical_types(common_spec)
@@ -914,16 +915,14 @@ def build_server(
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
         """Compile Ladder IR into PDW directly, or use a local CPU template.
 
-        Supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN. Omit template_path for v3.32 empty
-        defaults, no modules and a fresh seed; templates retain existing settings. Replaces program
-        annotations; Network.comment supports CR/LF. Sections use source indexes; labelled
-        subprograms support table_call/RETURN/END and label relocation. General control flow and
-        FUNC199 remain unsupported. No overwrite, PLC or GUI guarantee.
-        generate_component_comments is a separate text import and cannot create a PDW.
-
-        module_order=null preserves modules; [] removes; other orders use exact local catalog
-        records. Missing/conflicting records fail. No parameter edits, automatic I/O or hardware
-        compatibility claim. Format limits: docs/pdw-format.md.
+        FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN only. Omit template_path for v3.32 empty
+        defaults/no modules; a template retains settings. Replaces program annotations;
+        Network.comment allows CR/LF. Sections use source indexes; labelled subprograms support
+        table_call/RETURN/END and relocation. General control flow/FUNC199 unsupported.
+        module_order=null preserves, [] removes; other orders need exact local catalog records.
+        Missing/conflicting records fail. Checks supplied acceptance; never overwrites.
+        generate_component_comments is separate text and cannot create a PDW. No PLC access,
+        parameter editing, automatic I/O or GUI/hardware guarantee. Limits: docs/pdw-format.md.
         """
         ladder_model = Ladder.model_validate(ladder)
         result = service.generate_project_pdw(
@@ -1025,13 +1024,24 @@ def build_server(
     @mcp.tool(annotations=write)
     @structured_artifact_errors
     def generate_status_page(
-        output_name: Annotated[str, Field(description="New plain .spf artifact filename.")],
+        output_name: Annotated[
+            str,
+            Field(description="New plain .spf filename in the artifact directory; no overwrite."),
+        ],
         page: Annotated[
             PdwStatusPage,
-            Field(description="CP950 page name and typed monitor items with coordinates."),
+            Field(
+                description="One CP950-named page with device references, cells and display formats"
+            ),
         ],
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Create an offline FBs-20MC .spf monitor page; never overwrites. GUI import unverified."""
+        """Create one standalone FBs-20MC .spf watch page; inspect_status_page reads existing files.
+
+        Use generate_project_pdw to embed status_pages in a project. Device refs are addresses;
+        cached 0/OFF are placeholders, not live readings or PLC initialization. Decodes emitted
+        fields before writing; invalid pages write nothing. Returns artifact link, bytes, SHA-256
+        and warnings; never overwrites. Single page only; GUI/PLC verification pending.
+        """
         result = service.write_status_page(output_name, page)
         return artifact_result(
             result,
@@ -1045,7 +1055,12 @@ def build_server(
             str, Field(description="Existing .spf path inside the configured workspace.")
         ],
     ) -> dict[str, Any]:
-        """Inspect a workspace .spf monitor page offline."""
+        """Inspect one workspace FBs-20MC .spf; generate_status_page creates, inspect_pdw reads PDW.
+
+        Returns page.items addresses/cells/formats, display.items[].cached_text, size, SHA-256
+        and opaque trailer. Cached text is stored content, not live PLC data. Unsupported framing,
+        multiple pages, flags or display codes fail. No rewrite or PLC access.
+        """
         return service.inspect_status_page(path)
 
     @mcp.tool(annotations=write)
@@ -1091,11 +1106,11 @@ def build_server(
             ),
         ],
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Retrieve a generated .ldr as an embedded MCP binary resource and download link.
+        """Retrieve a generated .ldr as exact embedded bytes, download link and SHA-256.
 
-        Use the original output_name, including .ldr. Returns exact file bytes as base64
-        with SHA-256; only reads the configured output directory. Useful when the client
-        cannot access local server paths or cannot invoke resources/read directly.
+        Use the original output_name when local paths/resources are inaccessible.
+        read_ldr decodes logic; inspect_ldr checks framing; get_pdw_artifact retrieves PDW.
+        Reads only the configured artifact directory.
         """
         target = artifact_path(output_name)
         data = artifact_bytes(output_name)
@@ -1113,13 +1128,11 @@ def build_server(
             ),
         ],
     ) -> dict[str, Any]:
-        """Inspect the binary container of one existing .ldr file without decoding its logic.
+        """Inspect .ldr framing, offsets, raw payloads and stored/calculated CRC evidence.
 
-        Use this for framing, record offsets, raw payload bytes and stored/calculated CRC evidence.
-        It reads one workspace-scoped file and returns metadata only; it never writes or connects to
-        a PLC. Use read_ldr for decoded networks or analyze_ldr for device reads, writes and
-        meaning.
-        Invalid framing or file constraints return an error rather than partial interpretation.
+        Use read_ldr for decoded networks or analyze_ldr for device usage/meaning.
+        Returns container metadata; invalid framing/path constraints fail. Reads one workspace
+        file without writing or connecting to a PLC.
         """
         return service.inspect(path)
 
@@ -1132,13 +1145,11 @@ def build_server(
             ),
         ],
     ) -> dict[str, Any]:
-        """Decode one existing .ldr into display-order network records and optional Ladder IR.
+        """Decode a workspace .ldr into display-order networks and raw payloads.
 
-        Use this for decoded logic and raw payloads; use inspect_ldr for container offsets or
-        bad-CRC forensics, and analyze_ldr for device reads/writes and semantic summaries.
-        Unsupported payloads remain opaque, complete Ladder IR is returned only when every network
-        decodes, and
-        bad CRC or unknown framing returns an error. The workspace file is never modified.
+        inspect_ldr handles offsets/bad-CRC forensics; analyze_ldr explains device usage.
+        Unknown payloads stay opaque; complete Ladder IR requires every network to decode.
+        Bad CRC/framing fails; source untouched.
         """
         return service.read(path)
 
@@ -1151,13 +1162,11 @@ def build_server(
             ),
         ],
     ) -> dict[str, Any]:
-        """Explain the behavior and device usage of one existing valid .ldr file.
+        """Explain .ldr network meaning, device reads/writes, timer settings and decoded counts.
 
-        Use this for per-network meaning, decoded counts, device read/write references, timer
-        settings and completeness warnings. Use read_ldr when full decoded logic or raw payloads
-        are needed, or inspect_ldr for framing and CRC evidence. Bad CRC or unknown framing returns
-        an error; opaque networks produce an explicit incomplete-analysis warning. Nothing is
-        written or sent to a PLC.
+        Use read_ldr for full decoded/raw contents or inspect_ldr for framing/CRC evidence.
+        Bad CRC/framing fails; opaque networks carry incomplete-analysis warnings.
+        Reads a workspace file; no writes or PLC access.
         """
         return service.analyze(path)
 
@@ -1265,15 +1274,12 @@ def build_server(
             ),
         ] = None,
     ) -> dict[str, Any]:
-        """Simulate caller-supplied Ladder IR and return a bounded per-scan behavior trace.
+        """Simulate Ladder IR into a bounded per-scan trace; neither generates nor compares files.
 
-        This neither generates a system .ldr nor compares existing files; use generate_system_ldr
-        for multi-control generation and compare_ldr for file differences. This is a
-        Boolean/direct R/D model, not PLC emulation. scan_ms is required for T/C and FUN87/88/89.
-        Supports the explicitly listed
-        numeric/native subset; unsupported actions fail without a partial trace.
-        Words use unsigned 16-bit storage. Missing X inputs reset false each scan.
-        See get_capabilities simulation_model for assumptions and supported actions.
+        generate_system_ldr builds multiple controls; compare_ldr compares files.
+        Boolean/direct R/D model: scan_ms required for T/C and FUN87/88/89; unsupported actions
+        fail without partial trace. Words are unsigned 16-bit; missing X resets false each scan.
+        See get_capabilities simulation_model for the supported subset; not PLC emulation.
         """
         ladder_model = Ladder.model_validate(ladder)
         return {

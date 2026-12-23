@@ -23,9 +23,15 @@ or `.pdw` projects and standalone `.spf` monitor pages.
 
 ## Demo video
 
-[![Watch the WinProLadder MCP demo](https://img.youtube.com/vi/Ca4wp7I-jjk/hqdefault.jpg)](https://youtu.be/Ca4wp7I-jjk)
-
-[Watch the full demo on YouTube](https://youtu.be/Ca4wp7I-jjk).
+<p align="center">
+  <a href="https://youtu.be/Ca4wp7I-jjk">
+    <img src="https://i.ytimg.com/vi/Ca4wp7I-jjk/maxresdefault.jpg" alt="Watch the 3-minute demo" width="800">
+    <br>
+    <strong>▶ Watch the 3-minute demo</strong>
+  </a>
+  <br>
+  <sub>From a natural-language request to a WinProLadder ladder diagram</sub>
+</p>
 
 ## Features
 
