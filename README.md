@@ -20,9 +20,6 @@
 > [!IMPORTANT]
 > 本專案是非官方的離線工具，不會連線或下載程式到 PLC。
 
-目前原始碼另含尚未發布的 24MA 範本重編譯與帶符號混合表支援；
-使用流程見 [6NTC 指南](docs/6ntc.md)，版本狀態見 [Unreleased](docs/project/CHANGELOG.md#unreleased)。
-
 ## 演示影片
 
 <p align="center">
@@ -36,13 +33,13 @@
 ## 功能
 
 - 產生啟停、自保持、計時、計數與順序控制，支援多種原生 FUNC。
-- 為已支援的 FBs 機型直接產生 `.pdw`，可內嵌分區、網路與元件註解。
+- 為已支援的 FBs 機型產生 `.pdw`，支援直接生成、範本重編譯、分區與註解。
 - 讀取、分析、比較與修改 `.ldr`；依要求產生元件註解。
 - 產生獨立 `.spf` 監視頁，支援頁名、裝置、座標與顯示格式，詳見 [SPF 範圍](docs/spf-format.md)。
 - 產生單／多表 `.tab`，支援動態／固定配置、16／32-bit 值與中文註解，見 [TAB 文件](docs/tab-format.md)。
 - 寫檔前檢查 I/O、工作區政策與輸出資料，可附離線驗收案例。
 
-支援範圍見 [功能總覽](docs/project/FEATURES.md)與 [PDW 說明](docs/pdw-format.md)。
+支援範圍見 [功能總覽](docs/project/FEATURES.md) 與 [PDW 說明](docs/pdw-format.md)。
 
 ## 安裝
 

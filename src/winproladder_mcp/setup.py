@@ -55,10 +55,19 @@ def client_config(root: Path, output_dir: Path | None = None) -> dict[str, objec
 def render_config(settings: dict[str, object], format_name: str) -> str:
     if format_name == "json":
         return json.dumps({"mcpServers": {"winproladder": settings}}, indent=2) + "\n"
+
+    def literal(value: object) -> str:
+        # TOML requires Unicode scalars, not JSON surrogate pairs. ASCII output
+        # also remains printable through legacy Windows terminal encodings.
+        return "".join(
+            char if char.isascii() else f"\\U{ord(char):08x}"
+            for char in json.dumps(value, ensure_ascii=False)
+        )
+
     return (
         "[mcp_servers.winproladder]\n"
-        "command = " + json.dumps(settings["command"]) + "\n"
-        "args = " + json.dumps(settings["args"]) + "\n"
+        "command = " + literal(settings["command"]) + "\n"
+        "args = " + literal(settings["args"]) + "\n"
         "startup_timeout_sec = 30\ntool_timeout_sec = 60\n"
     )
 

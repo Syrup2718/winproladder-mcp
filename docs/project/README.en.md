@@ -21,9 +21,6 @@ Connect an AI agent through MCP, describe your requirements, and generate `.ldr`
 > [!IMPORTANT]
 > This is an unofficial offline tool. It does not connect to or download programs to a PLC.
 
-Current source additionally includes unreleased 24MA template recompilation and signed mixed tables.
-See the [6NTC guide](../6ntc.md) and [Unreleased changes](CHANGELOG.en.md#unreleased).
-
 ## Demo video
 
 <p align="center">
@@ -37,7 +34,7 @@ See the [6NTC guide](../6ntc.md) and [Unreleased changes](CHANGELOG.en.md#unrele
 ## Features
 
 - Generate start/stop, seal-in, timer, counter and sequence controls, with supported native FUNC instructions.
-- Create `.pdw` projects directly for supported FBs CPUs, without a template.
+- Create `.pdw` projects for supported FBs CPUs, with direct generation, template recompilation, sections and comments.
 - Read, analyze, compare and modify `.ldr` files; generate component comments on request.
 - Generate standalone `.spf` monitor pages with names, references, coordinates and display formats.
 - Generate single/multi-table `.tab` files with dynamic/fixed allocation, 16/32-bit values and CP950 comments.

@@ -87,7 +87,8 @@ On 2026-12-23 the user supplied WinProLadder screenshots of four generated TAB a
 dynamic 16-bit cells, fixed mixed 16/32-bit cells (six words), dynamic 32-bit cells (eight
 words), and a four-word fixed table ending at R3839. Values, widths, Chinese comments,
 allocation lengths and address ranges matched, including 32767, 65535, 65536 and 2147483647.
-See [TAB evidence](tab-format.md) for exact filenames and SHA-256 hashes.
+Exact filenames and SHA-256 hashes are maintained in the shared
+[TAB artifact record](verification.md#tab-暫存器表-gui-顯示驗證).
 
 This establishes user-reported GUI import/display for those artifacts. A subsequently supplied
 three-table `w.tab` retains exactly the dynamic-16 and fixed-mixed table record bytes from two
@@ -96,8 +97,10 @@ comparison was supplied for the other two cases. The user also confirmed normal 
 of the combined four-table file by text; no saved-back export was provided for that file.
 There is no physical PLC evidence. Ladder
 simulation does not apply. Screenshots/exports remain outside Git; new artifacts need GUI checks.
+The shared record also identifies the native export hash, table order and exact matched records.
+See [TAB support](tab-format.md) for format and display fields.
 
-## Unreleased: 6NTC, FBs-24MA and signed tables
+## 6NTC, FBs-24MA and signed tables
 
 On 2026-12-24 the user reported all three generated 24MA LDR, module-preserving PDW and fixed
 nine-word mixed-negative TAB artifacts as usable. This is recorded as user-confirmed GUI

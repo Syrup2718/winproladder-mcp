@@ -8,9 +8,21 @@
 
 - Windows、macOS 或 Linux
 - 可寫入的專案目錄
-- 首次安裝需要網路
+- 安裝與更新需要網路；MCP 執行時可離線使用
 
 安裝腳本會準備 uv、Python 3.12、獨立環境與鎖定依賴；不需要管理員權限，也不修改系統 PATH。
+
+## 取得專案
+
+需要之後使用一行更新時，以 Git 取得專案：
+
+```sh
+git clone https://github.com/Syrup2718/winproladder-mcp.git
+cd winproladder-mcp
+```
+
+也可從 [GitHub Releases](https://github.com/Syrup2718/winproladder-mcp/releases) 下載原始碼 ZIP，
+解壓縮後進入專案目錄。ZIP 安裝的更新方式見 [更新與移除](#更新與移除)。
 
 ## 自動安裝
 
@@ -115,6 +127,8 @@ uv run python -m winproladder_mcp.setup config --format json
 
 ## 更新與移除
 
+### Git 安裝
+
 先停止這份安裝的 MCP server，再於原本的 **Git clone** 資料夾執行一行：
 
 ```powershell
@@ -127,11 +141,13 @@ sh update.sh
 
 更新器從已設定的 `origin/main` 取得最新開發版本，以 fast-forward 更新原始碼，再以
 `uv sync --locked --no-dev` 同步環境並執行 MCP 自檢。成功後重新連接 client。
-既有 client、工作區、政策與產物保留，不會再顯示 client 選單；這不是更新至固定 Release 的指令。
+既有 client、工作區、政策與產物保留，不會再顯示 client 選單。
 若有已追蹤檔案的修改、本機額外 commit、其他分支或 detached tag，更新器會停止，不會 reset、stash 或切換分支。
 網路／依賴／自檢失敗會回報失敗；原始碼若已更新不會自動退版，排除原因後重跑同一指令。
 
-較舊的 Git 安裝還沒有 `update.ps1`／`update.sh` 時，第一次使用以下一行取得更新器並更新：
+### 舊版首次更新
+
+還沒有 `update.ps1`／`update.sh` 的 Git 安裝，第一次使用以下一行取得更新器並更新：
 
 ```powershell
 git pull --ff-only origin main; if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1 }
@@ -142,8 +158,13 @@ git pull --ff-only origin main && sh update.sh
 ```
 
 第一次的 bootstrap 請先確認位於 `main`，沒有本機 commit 或已追蹤檔案的修改。
+
+### ZIP 與手動安裝
+
 ZIP 下載不含 Git 歷史，不能使用此更新器；請下載新版到新資料夾，使用原本工作區重新安裝，
 確認 client 設定改為新路徑後再重新連線。手動 uv 安裝則沿用上方手動流程。
+
+### 移動與移除
 
 - 移動專案時不要複製舊 `.install/venv`；在新位置重新安裝。
 - 移除時先刪除 client 設定中的 `winproladder`，再刪除 `.install`。使用者產物請自行保留。

@@ -19,7 +19,7 @@ uv sync --locked
 uv run python scripts/validate.py --quick
 ```
 
-合併前可執行 `uv run python scripts/validate.py --full`，加入 coverage、MCP self-check 與
+合併前執行 `uv run python scripts/validate.py --full`，加入 coverage、MCP self-check 與
 workspace audit。Pull Request 說明改了什麼、如何驗證，以及仍有什麼限制。
 
 分支與 PR 的使用時機以 [AGENTS.md 的 Git workflow](../../AGENTS.md#git-workflow) 為準。
@@ -43,4 +43,4 @@ SPF 問題請提供可公開的頁面 JSON、機型與工具回應，並分開�
 - 保留原始樣本，生成檔另存。
 - 文件使用儲存庫相對連結；本機產物與原廠 PDF 不隨 Git 提交。
 - 手冊引用保留標題及頁碼。
-- 未安排發布時，不升版或打包。
+- 只有使用者明確要求時才升版或打包。

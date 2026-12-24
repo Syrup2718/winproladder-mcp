@@ -46,4 +46,4 @@ from stored display values. Retain native `.spf` exports privately, outside publ
 - Preserve original samples and save generated files separately.
 - Use repository-relative links in documentation. Do not commit local artifacts or vendor PDFs.
 - Keep manual titles and page numbers in citations.
-- Do not bump the version or build packages unless a release is planned.
+- Bump the version or build packages only when explicitly requested by the user.

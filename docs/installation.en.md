@@ -8,9 +8,22 @@
 
 - Windows, macOS, or Linux
 - A writable project directory
-- Network access for the first installation
+- Network access for installation and updates; the MCP runs offline afterward
 
 The installer prepares uv, Python 3.12, an isolated environment, and locked dependencies. It does not require administrator privileges or modify the system PATH.
+
+## Get the Project
+
+Use Git if you want one-command updates afterward:
+
+```sh
+git clone https://github.com/Syrup2718/winproladder-mcp.git
+cd winproladder-mcp
+```
+
+Alternatively, download a source ZIP from
+[GitHub Releases](https://github.com/Syrup2718/winproladder-mcp/releases), extract it and enter
+the project directory. See [Updating and Removing](#updating-and-removing) for ZIP updates.
 
 ## Automatic Installation
 
@@ -119,6 +132,8 @@ uv run python -m winproladder_mcp.setup config --format json
 
 ## Updating and Removing
 
+### Git Installations
+
 Stop the MCP server for this installation, then run one command in the original **Git clone**:
 
 ```powershell
@@ -132,12 +147,14 @@ sh update.sh
 The updater fetches the latest development revision from the configured `origin/main`, fast-forwards
 the source, runs `uv sync --locked --no-dev`, and performs the MCP self-check. Reconnect the client
 after success. Existing client settings, workspace, policy, and artifacts are preserved, without
-another client selection menu. This command follows main rather than a fixed Release.
+another client selection menu.
 Tracked changes, extra local commits, other branches, and detached tags stop the update;
 the updater never resets, stashes, or switches branches. Network, dependency, and self-check errors
 report failure. If the source has already advanced, it is not rolled back; fix the cause and retry.
 
-For older Git installations without an updater, bootstrap once with:
+### First Update from an Older Version
+
+For Git installations without an updater, bootstrap once with:
 
 ```powershell
 git pull --ff-only origin main; if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1 }
@@ -148,9 +165,14 @@ git pull --ff-only origin main && sh update.sh
 ```
 
 Before this first bootstrap, confirm you are on `main` with no local commits or tracked changes.
+
+### ZIP and Manual Installations
+
 ZIP downloads have no Git history and cannot use the updater. Download the new source into a new
 folder and reinstall with the original workspace, then reconnect with the updated client paths.
 Manual uv installations should use the manual procedure above.
+
+### Moving and Removing
 
 - Do not copy an old `.install/venv` after moving the project; reinstall in the new location.
 - To remove the MCP, first delete the `winproladder` client entry, then remove `.install`. Preserve user-generated files separately.

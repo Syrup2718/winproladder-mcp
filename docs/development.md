@@ -45,6 +45,11 @@ uv run python scripts/validate.py --full
 總 coverage、啟動真實 stdio MCP self-check，並以 workspace audit `--check` 阻擋原始碼、
 文件與公開測試 fixture 的完整性錯誤。本機輸出中的歷史 broken links 不會阻擋驗證。
 
+Coverage 同時計算程式行與條件分支；它代表測試執行範圍，不是功能正確率或 PLC 驗證結果。
+補測試時優先處理檔案／工作區邊界、失敗時保留原始資料、來源與輸出驗證，以及已公開支援的
+行為模型。使用獨立預期值、合成 fixtures 與必要的故障注入；不要為拉高百分比改動排除項目或
+降低門檻。完整驗證的 `coverage.json` 位於該次 `tmp/validation/<run-id>/`，可查看未覆蓋行與分支。
+
 每一步的命令、結果、耗時及 log 路徑會寫入 `tmp/validation/latest.json`；各步驟的
 redacted logs 位於同一次 run 的子目錄。即使其中一步失敗，驗證仍會完成其餘步驟並以
 非零狀態結束。`setup check` 會驗證工具列舉、`.ldr` 產生、acceptance、SHA-256、資源下載

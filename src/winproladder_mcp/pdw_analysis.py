@@ -53,14 +53,15 @@ def inspect_instructions(project: Project, policy: ArchitecturePolicy) -> dict[s
                 end, n = candidates(pos)[0]
                 decoded += ((pos, end, n),)
                 pos = end
-            unknown.append(
-                {
-                    "address": start + pos,
-                    "bytes": len(raw) - pos,
-                    "sha256": hashlib.sha256(raw[pos:]).hexdigest(),
-                    "unit": unit["name"],
-                }
-            )
+            if pos < len(raw):
+                unknown.append(
+                    {
+                        "address": start + pos,
+                        "bytes": len(raw) - pos,
+                        "sha256": hashlib.sha256(raw[pos:]).hexdigest(),
+                        "unit": unit["name"],
+                    }
+                )
         rows = []
         for a, b, n in decoded:
             networks.append(n)
@@ -82,7 +83,7 @@ def inspect_instructions(project: Project, policy: ArchitecturePolicy) -> dict[s
                 note = " ".join(
                     note["comment"]
                     for note in metadata["network_comments"]
-                    if start <= note["address"] < stop
+                    if start + a <= note["address"] < start + b
                 )
                 match = re.search(r"PORT\s*(\d+)", note, re.IGNORECASE)
                 if match and int(match[1]) != n.action.port:

@@ -2,32 +2,25 @@
 
 [繁體中文](FEATURES.md) | **English**
 
-[Home](README.en.md) · [Supported FUNC instructions](../supported-functions.md)
+[Home](README.en.md) · [Quick start](../quickstart.en.md) · [Usage reference](../reference.en.md)
 
 This page summarizes the public capabilities and boundaries of the current source. For exact schemas and operand restrictions, use `get_capabilities` and `get_instruction_capabilities`; omit `family` to list the available instruction families.
 
-v1.3.2 adds standalone SPF pages and single/multi-table TAB generation/inspection, using the
-observed FBs-20MC resource header. SPF contains one page; TAB contains 1..100 tables, with
-dynamic/fixed allocation, nonnegative 16/32-bit values and CP950 comments. Stored values are
-separate from live PLC data; see [SPF](../spf-format.en.md) and [TAB support](../tab-format.md).
+Template-free PDW generation supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN.
+Omit `template_path` and use the matching profile to create shared v3.32 empty defaults. An
+optional compatible local template retains existing modules and settings. FBs-24MA requires
+a matching native template; direct initialization is not available. Projects support sections,
+CP950 comments, status pages, existing-table edits and bounded named subprograms. See
+[PDW support](../pdw-format.md) and the [6NTC guide](../6ntc.md).
 
-Since v1.3.1, template-free generation supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN.
-Omit `template_path` and use the matching profile to create shared v3.32 empty defaults and a
-fresh encoding seed. No installed WinProLadder or private template is needed; an optional
-local template retains existing configuration.
+SPF contains one page per file; TAB contains 1..100 tables. Both use the observed FBs-20MC
+resource header. Register tables support dynamic/fixed allocation, positive and negative
+16/32-bit values, and CP950 comments; fixed allocation must match word count. Stored values
+are separate from live PLC data. See [SPF](../spf-format.en.md) and [TAB support](../tab-format.md)
+for format and generation restrictions.
 
-Inspection, project names, sections, CP950 comments, status pages, existing communication-table
-fields and bounded named subprograms remain available. The eight direct empty-network artifacts
-have user-reported GUI opening/display evidence; save/reopen and PLC evidence remain separate.
-Register tables also support fixed signed 16-bit and dynamic mixed signed 16/32-bit cells in unreleased source, alongside nonnegative 16/32-bit cells, CP950 comments and standalone TAB
-generation with dynamic/fixed allocation; fixed size must match word count. See [TAB support](../tab-format.md).
-General control flow and FUNC199 remain restricted. See [PDW scope](../pdw-format.md) and
-[verification](../verification.en.md). No vendor or customer templates are distributed.
-
-Unreleased source also supports native FBs-24MA template recompilation while retaining
-modules/settings; direct 24MA initialization remains disabled. Fixed mixed signed 16/32-bit
-tables combine observed formats and have user-confirmed GUI usability for the exact nine-word
-sample; new variants and PLC behavior still require separate checks.
+General control flow and FUNC199 remain restricted. GUI display, save/read-back and physical
+PLC evidence are recorded separately in [verification](../verification.en.md).
 
 ## Outputs
 

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -14,12 +15,14 @@ from winproladder_mcp.setup import (
     client_path,
     prepare,
     register_client,
+    render_config,
     select_client,
 )
 
 
-def test_portable_config_with_spaces(tmp_path: Path) -> None:
-    root = tmp_path / "folder with spaces"
+@pytest.mark.parametrize("folder", ["folder with spaces", "café Δ", "工作區 🪜"])
+def test_portable_config_with_spaces(tmp_path: Path, folder: str) -> None:
+    root = tmp_path / folder
     root.mkdir()
     for format_name in ["codex", "json"]:
         output = subprocess.check_output(
@@ -266,3 +269,51 @@ def test_failed_replace_preserves_original_config_and_removes_temporary_file(
     assert destination.read_bytes() == original
     assert not list(tmp_path.glob("*.tmp"))
     assert next(tmp_path.glob("*.bak")).read_bytes() == original
+
+
+@pytest.mark.parametrize("format_name", ["json", "codex"])
+def test_config_preserves_non_bmp_unicode_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, format_name: str
+) -> None:
+    root = tmp_path / "工作區 🪜"
+    root.mkdir()
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "Python 🐍/python.exe"))
+    settings = client_config(root)
+    text = render_config(settings, format_name)
+    assert text.isascii()
+    parsed = (
+        tomllib.loads(text)["mcp_servers"]["winproladder"]
+        if format_name == "codex"
+        else json.loads(text)["mcpServers"]["winproladder"]
+    )
+    assert parsed["command"] == settings["command"]
+    assert parsed["args"] == settings["args"]
+    destination = tmp_path / "client config"
+    client = "codex" if format_name == "codex" else "cursor"
+    register_client(client, settings, destination)
+    registered = destination.read_text(encoding="utf-8")
+    data = tomllib.loads(registered) if client == "codex" else json.loads(registered)
+    key = "mcp_servers" if client == "codex" else "mcpServers"
+    assert data[key]["winproladder"] == parsed
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_concurrent_client_edit_is_preserved_without_backup_or_temp_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, existing: bool
+) -> None:
+    destination = tmp_path / "client.json"
+    if existing:
+        destination.write_bytes(b'{"mcpServers":{}}')
+    concurrent = b'{"mcpServers":{"other":{"command":"concurrent-edit"}}}'
+    original_fsync = os.fsync
+
+    def edit_during_flush(fd: int) -> None:
+        original_fsync(fd)
+        destination.write_bytes(concurrent)
+
+    monkeypatch.setattr("winproladder_mcp.setup.os.fsync", edit_during_flush)
+    with pytest.raises(ValueError, match="changed during setup"):
+        register_client("cursor", client_config(tmp_path), destination)
+    assert destination.read_bytes() == concurrent
+    assert not list(tmp_path.glob("*.tmp"))
+    assert not list(tmp_path.glob("*.bak"))

@@ -118,9 +118,8 @@ Generation and metadata rewrites default `project_name` to the output filename s
 For `status_pages`, omitted/null preserves, `[]` removes and a list replaces pages. For `tables`,
 omitted/null preserves and `[]` removes. A nonempty list replaces the table set: use
 `template_name` plus `values` to retain register-cell types/comments, or `items` to specify
-signed 16/32-bit values and CP950 comments in dynamic/fixed allocation (negative-value support
-is unreleased). The exact fixed mixed-negative sample has user-confirmed GUI usability; new
-artifacts still need checks. Fixed size must match word count; explicit
+signed 16/32-bit values and CP950 comments in dynamic/fixed allocation. Fixed size must match
+word count; explicit
 `allocation_size` corrects a fixed template. Alternatively, edit known Modbus tables by
 `template_name` plus `commands` without changing transaction count. Metadata rewrites do not rebuild sections or
 network/component comments; use project generation for those. `normalize_component_names=true`

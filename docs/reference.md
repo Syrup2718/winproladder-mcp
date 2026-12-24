@@ -111,11 +111,10 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 空白預設值且無擴充模組。可嵌入分區、註解、狀態頁與限定具名副程式。
 生成與 metadata 改寫的 `project_name` 省略時使用輸出檔名主體。
 `status_pages`：省略／null 保留、`[]` 移除、清單替換；`tables`：省略／null 保留、
-`[]` 移除；非空清單依 `template_name` 指定既有表格，以 `values` 編輯動態暫存器表，
+`[]` 移除；非空清單依 `template_name` 指定既有表格，以 `values`／`items` 編輯暫存器表，
 或以 `commands` 編輯等筆數 Modbus 表格。清單替換全部表格，不會自動保留未列出的表格。
-暫存器表保留地址與配置模式，支援動態／固定、帶符號 16／32-bit 值及逐項 CP950 註解
-（負數功能尚未發布）。固定混合負數範例已有使用者 GUI 確認，新產物仍需個別核對。`values` 保留
-原型態／註解，`items` 可明確指定。固定配置必須等於 word 長度，需修正時明確傳入
+暫存器表保留地址與配置模式，支援動態／固定、帶符號 16／32-bit 值及逐項 CP950 註解。
+`values` 保留原型態／註解，`items` 可明確指定。固定配置必須等於 word 長度，需修正時明確傳入
 `allocation_size`。獨立輸出使用 `generate_register_table`，讀取使用 `inspect_register_table`；
 參數與範例見 [TAB 文件](tab-format.md)。
 metadata 改寫不接受分區或網路／元件註解重建；需要重建時使用專案生成工具。

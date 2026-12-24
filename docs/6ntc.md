@@ -2,8 +2,8 @@
 
 [文件索引](README.md) · [PDW](pdw-format.md) · [TAB](tab-format.md) · [驗證紀錄](verification.md)
 
-本頁說明尚未發布的來源功能；正式 v1.3.2 的範圍以該版 release notes 為準。
-MCP 是離線檔案工具，不會設定、連線或寫入實體 PLC。
+本頁說明如何以 FUN34 `MLC` 及感測器校正表處理 FBs-6NTC 的六通道原始讀值。
+MCP 負責離線產檔，不會設定、連線或寫入實體 PLC。
 
 ## 工作流程
 
@@ -85,12 +85,12 @@ TAB 匯入只是專案資料，不能視為已初始化實體 PLC 的暫存器�
 - **MCP simulation**：MLC 尚無執行模型；完整掃描 acceptance 未執行。
   `require_acceptance=true` 的要求仍必須遵守，不能為了產檔略過。
 - **GUI**：使用者已確認特定 24MA LDR／帶模組 PDW／固定負數 TAB 可用；確切 hashes 見
-  [驗證紀錄](verification.md#尚未發布6ntc24ma-與負數表)。
+  [驗證紀錄](verification.md#6ntc24ma-與負數表)。
 - **另存回讀、GUI 編譯、PLC**：本批尚無分項確認，不從「可用」回報推定全部完成。
 
 ## English
 
-This guide covers unreleased source. FBs-6NTC supplies raw readings; FUN34 MLC converts them
+FBs-6NTC supplies raw readings; FUN34 MLC converts them
 using sensor-specific A/D and temperature tables. A nominal 10K rating does not establish a
 shared calibration curve. The example address table and JSON above are shared by both languages.
 

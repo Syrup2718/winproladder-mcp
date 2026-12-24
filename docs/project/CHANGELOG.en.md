@@ -22,15 +22,22 @@ export is not mistaken for verification of every generated variant.
 
 ### Changed
 
+- **Documentation**: Simplify all three READMEs and align capability/usage guides. Version
+  differences live in the changelog, TAB artifacts and hashes in verification records, and
+  installation instructions distinguish Git and ZIP updates.
 - **Verification records**: The user confirmed usability of exact 24MA LDR, module-preserving PDW
   and fixed nine-word mixed-negative TAB artifacts. Hashes and evidence levels are recorded without
   claiming all variants, save/read-back, GUI compilation or physical PLC verification.
 - **Release documentation**: A consistent bilingual template and category order, normalized historical
-  notes, and version-only Release titles. These source changes are unreleased and do not alter code
-  in the existing v1.3.2 tag.
+  notes, and version-only Release titles.
 
 ### Fixed
 
+- **Codex setup**: Python/workspace paths containing emoji or other non-BMP characters use valid
+  TOML Unicode escapes while retaining ASCII output for legacy Windows terminals.
+- **PDW instruction inspection**: Port comments are matched to their own instruction instead of
+  other networks. Fully decoded recovery after recursion exhaustion no longer reports an empty
+  unknown range.
 - **Out-of-width values**: Preserve source cells and report warnings, requiring explicit corrected
   items instead of silently truncating values.
 - **Capabilities and source identity**: Distinguish 24MA templates from eight directly initialized
