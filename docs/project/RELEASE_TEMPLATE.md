@@ -2,7 +2,7 @@
 
 - Release date: {{YYYY-MM-DD}} (UTC)
 - Tag: [`v{{VERSION}}`](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v{{VERSION}})
-- Commit: [`{{SHORT_SHA}}`](https://github.com/Syrup2718/winproladder-mcp/commit/{{FULL_SHA}})
+- Code commit: [`{{SHORT_SHA}}`](https://github.com/Syrup2718/winproladder-mcp/commit/{{FULL_SHA}})
 - Compare: [v{{PREVIOUS_VERSION}} → v{{VERSION}}](https://github.com/Syrup2718/winproladder-mcp/compare/v{{PREVIOUS_VERSION}}...v{{VERSION}})
 
 ## 繁體中文
@@ -48,7 +48,7 @@
 
 ### 驗證結果
 
-- **跨平台 CI**：{{Windows／Linux／macOS 各自結果及 CI run 連結。}}
+- **跨平台 CI**：{{Windows／Linux／macOS 各自結果、CI run 及實際驗證 commit 的完整連結；與 tag 的差異。}}
 - **公開發布閘門**：{{狀態、測試數、實測 coverage 及 MCP 工具數。}}
 - **發布驗收**：{{manifest 狀態、案例數及拒絕案例結果。}}
 
@@ -95,7 +95,7 @@
 
 ### Validation
 
-- **Cross-platform CI**: {{Windows/Linux/macOS results and CI run link.}}
+- **Cross-platform CI**: {{Windows/Linux/macOS results, CI run, full validated-commit link and differences from the tag.}}
 - **Public release gate**: {{Status, test count, measured coverage and MCP tool count.}}
 - **Release acceptance**: {{Manifest status, scenario count and rejection checks.}}
 

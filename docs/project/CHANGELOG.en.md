@@ -43,6 +43,8 @@ export is not mistaken for verification of every generated variant.
 - **Capabilities and source identity**: Distinguish 24MA templates from eight directly initialized
   CPUs, and correctly identify Git worktrees and packed refs as source checkouts.
 
+See the [v1.3.3 release notes](RELEASE_NOTES_1.3.3.md) for upgrade steps, limits and validation.
+
 ## 1.3.2 — 2026-12-23
 
 ### Added

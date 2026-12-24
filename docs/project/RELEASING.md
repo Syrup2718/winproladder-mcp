@@ -2,17 +2,19 @@
 
 本流程適用於每一版正式發布。版本歷史見 [CHANGELOG](CHANGELOG.md)，
 發布說明使用 [固定範本](RELEASE_TEMPLATE.md)；已發布範例見
-[v1.3.2 發布說明](RELEASE_NOTES_1.3.2.md)。
+[v1.3.3 發布說明](RELEASE_NOTES_1.3.3.md)。
 本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
 ## 發布說明規格
 
-- **標題**：GitHub 的 `Release title` 只填版本號 `vX.Y.Z`（例如 `v1.3.2`），tag 同為 `vX.Y.Z`。
+- **標題**：GitHub 的 `Release title` 只填版本號 `X.Y.Z`（例如 `1.3.3`），tag 使用 `vX.Y.Z`。
   不在標題加入專案名稱、功能摘要或其他前後綴；notes 本文的完整專案名稱不受影響。
 - **檔案**：每版以 `docs/project/RELEASE_NOTES_X.Y.Z.md` 作為發布文字的唯一來源。
   複製範本並填完所有 `{{...}}`；GitHub Release body 直接使用該檔全文，勿在發布時另寫摘要或拼接第二份內容。
-- **開頭資訊**：依序列出實際 UTC 發布日期、tag、完整 commit 連結與前版比較連結。
+- **開頭資訊**：依序列出實際 UTC 發布日期、tag、程式／版本提交的完整 commit 連結與前版比較連結。
   草稿日期可暫留佔位；正式發布前必須填入實際日期，不以開發或測試日期替代。
+  `Code commit` 記錄最後的程式或版本提交；tag 若另含其後的發布文件／徽章更新，須在驗證
+  結果交代差異並確認沒有執行期變更。發布後另以 GitHub API 核對 tag 的完整 SHA。
 - **語言順序**：先繁體中文，再 English，最後共用「下載與連結 / Downloads and links」。
   中英文的變更、數字、限制與驗證狀態必須相同。
 - **固定章節**：每種語言依序保留「變更內容、升級與相容性、已知限制、驗證結果」；
@@ -41,6 +43,7 @@
 
 | 版本 | 發布日期（UTC） | 本機說明 |
 | --- | --- | --- |
+| [v1.3.3](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.3) | 2026-12-24 | [Release notes](RELEASE_NOTES_1.3.3.md) |
 | [v1.3.2](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.2) | 2026-12-23 | [Release notes](RELEASE_NOTES_1.3.2.md) |
 | [v1.3.1](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.1) | 2026-12-08 | [Release notes](RELEASE_NOTES_1.3.1.md) |
 | [v1.3.0](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.0) | 2026-12-04 | [Release notes](RELEASE_NOTES_1.3.0.md) |
