@@ -31,8 +31,6 @@
     <br>
     <strong>▶ 观看 3 分钟演示</strong>
   </a>
-  <br>
-  <sub>从自然语言需求到 WinProLadder 梯形图</sub>
 </p>
 
 ## 功能
@@ -64,6 +62,9 @@ sh install.sh
 
 安装时从列表选择 Codex、Claude、Cursor、Gemini CLI、VS Code 等客户端，安装器会备份并合并配置，再按提示重新连接。
 也可选择只生成配置文件，手动加入其他 MCP 客户端。详细步骤见 [安装指南](../installation.md)。
+
+Git 安装可在停止 MCP server 后，用 `powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1`
+（macOS／Linux：`sh update.sh`）一行更新并保留配置。旧版首次更新和 ZIP 安装见 [更新说明](../installation.md#更新與移除)。
 
 ## 使用
 

@@ -32,8 +32,6 @@ See the [6NTC guide](../6ntc.md) and [Unreleased changes](CHANGELOG.en.md#unrele
     <br>
     <strong>▶ Watch the 3-minute demo</strong>
   </a>
-  <br>
-  <sub>From a natural-language request to a WinProLadder ladder diagram</sub>
 </p>
 
 ## Features
@@ -67,6 +65,10 @@ sh install.sh
 Choose a client (Codex, Claude, Cursor, Gemini CLI, VS Code and more) during installation; setup backs up and merges the
 configuration. Reconnect afterward, or choose manual snippets for another MCP client.
 See the [installation guide](../installation.en.md).
+
+For Git installations, stop the MCP server and run `powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1`
+(macOS / Linux: `sh update.sh`) to update while preserving settings.
+See [update instructions](../installation.en.md#updating-and-removing) for older versions and ZIP installations.
 
 ## Use
 

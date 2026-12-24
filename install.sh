@@ -2,6 +2,11 @@
 set -eu
 project_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 install_dir="$project_dir/.install"
+keep_config=false
+if [ "${1:-}" = '--keep-config' ]; then
+    keep_config=true
+    shift
+fi
 workspace=${1:-"$project_dir"}
 client=${2:-ask}
 client_config=${3:-}
@@ -32,6 +37,10 @@ export UV_PROJECT_ENVIRONMENT="$install_dir/venv"
 "$uv_command" sync --project "$project_dir" --locked --no-dev --python 3.12
 python="$UV_PROJECT_ENVIRONMENT/bin/python"
 "$python" -m winproladder_mcp.setup check
+if [ "$keep_config" = true ]; then
+    echo 'Update complete. Existing client and workspace settings preserved. Reconnect your MCP client.'
+    exit 0
+fi
 set -- --root "$workspace" --config-dir "$install_dir" --client "$client"
 if [ -n "$client_config" ]; then
     set -- "$@" --client-config "$client_config"

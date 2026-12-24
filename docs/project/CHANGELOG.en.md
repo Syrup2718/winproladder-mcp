@@ -10,6 +10,9 @@ export is not mistaken for verification of every generated variant.
 
 ### Added
 
+- **One-command updates**: Git installations can run `update.ps1` / `update.sh` to fast-forward main,
+  sync locked dependencies and self-check while preserving workspace and client settings.
+  Local changes or divergent history stop the update.
 - **Signed register tables**: Dynamic/fixed 16-bit -32768..32767 and 32-bit -2147483648..2147483647
   cells, including mixed widths, allocation and CP950 comments. Fixed all-16-bit tables retain the legacy signed-display mode.
 - **FBs-24MA**: Inspection, program-preserving metadata edits and native-template recompilation;

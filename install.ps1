@@ -2,7 +2,8 @@ param(
     [string]$Workspace = $PSScriptRoot,
     [ValidateSet('ask', 'manual', 'codex', 'claude', 'cursor', 'claude-code', 'gemini', 'vscode', 'windsurf', 'devin')]
     [string]$Client = 'ask',
-    [string]$ClientConfig
+    [string]$ClientConfig,
+    [switch]$KeepConfig
 )
 $ErrorActionPreference = 'Stop'
 $installDir = Join-Path $PSScriptRoot '.install'
@@ -29,6 +30,10 @@ try {
     $python = Join-Path $env:UV_PROJECT_ENVIRONMENT 'Scripts/python.exe'
     & $python -m winproladder_mcp.setup check
     if ($LASTEXITCODE -ne 0) { throw 'MCP self-check failed; setup is incomplete.' }
+    if ($KeepConfig) {
+        Write-Host 'Update complete. Existing client and workspace settings preserved. Reconnect your MCP client.'
+        return
+    }
     $prepareArgs = @('-m', 'winproladder_mcp.setup', 'prepare', '--root', $Workspace,
         '--config-dir', $installDir, '--client', $Client)
     if ($ClientConfig) { $prepareArgs += @('--client-config', $ClientConfig) }
