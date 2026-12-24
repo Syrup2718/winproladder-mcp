@@ -20,6 +20,9 @@
 > [!IMPORTANT]
 > 本项目是非官方的离线工具，不会连接或下载程序到 PLC。
 
+当前源码另含尚未发布的 24MA 模板重编译与有符号混合表支持；
+使用流程见 [6NTC 指南](../6ntc.md)，版本状态见 [Unreleased](CHANGELOG.md#unreleased)。
+
 ## 演示视频
 
 <p align="center">

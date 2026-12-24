@@ -48,17 +48,59 @@
 新生成或修改數值時會拒絕長度不一致，不靜默修正；原始輸入 bytes 保留供無損檢查。
 
 - 目前只支援觀察到的 FBs-20MC 資源 header、連續 `0x1015` 表記錄及 R0～3839。
-- `bits=16` 值限 0～32767；`bits=32` 值限 0～2147483647。負數、浮點、其他格式及 bank
-  尚未驗證，不自行轉型。最多 1000 項，所有資料不能跨出支援 bank。
+- 非負表支援 `bits=16` 的 0～32767 與 `bits=32` 的 0～2147483647。
+  **固定配置、全 16-bit 表**另支援 -32768～32767：負值自動啟用 `signed=true`，也可明確
+  指定帶符號顯示。動態表另支援混合 16/32-bit 負數（32-bit 為 -2147483648～2147483647），
+  沿用 `0x1000` 及 signed 32-bit cells。固定混合／32-bit 負數來自已知結構組合推導，
+  已有特定產物的使用者 GUI 確認；浮點與其他格式不自行轉型。最多 1000 項，
+  所有資料不能跨出支援 bank。
 - 表名最多 100 CP950 bytes；表格與逐項註解最多各 1000 bytes，支援 CR/LF／Tab。
   不可編碼字元、NUL、無效控制字元或超過 65535 bytes 的整筆記錄會拒絕產生。
 - 相同值可以重複；檔案中的 raw word buffer 與 typed cell buffer 必須互相一致。
 - 輸出不覆寫，回傳 artifact link、二進位資源、SHA-256 與驗證警告。
 
+### 尚未發布：固定 16-bit 帶符號表
+
+```json
+{
+  "output_name": "signed.tab",
+  "table": {
+    "name": "SIGNED",
+    "start_ref": "R2200",
+    "allocation": "fixed",
+    "allocation_size": 3,
+    "items": [{"value": 250}, {"value": 0}, {"value": -500}]
+  }
+}
+```
+
+負值會自動啟用 `signed=true`；全部是正值時也可明確指定，以保留帶符號顯示。
+檢查結果新增 `signed`，帶符號表的 `value_encoding` 為 `signed_int16`。
+原生固定表記錄的 flags 為 `0x9001`，負值以 16-bit 補數存入 raw words，typed cells
+將相同 word 零擴展為四個 bytes，不是 32-bit 符號擴展。解碼後仍會比對兩份 buffer。
+
+私人 200-word 溫度表記錄確認正、零及負值混合，範圍為 1490～-500；完整記錄重建逐 byte
+一致。公開測試使用獨立合成資料，涵蓋 -32768、-500、-1、0、32767、錯誤符號擴展、
+兩 buffer 不一致、既有 PDW 無關記錄保留及 stdio MCP 交付。這些是離線／記錄證據，
+不代表新 TAB 已完成 GUI 匯入、另存回讀或實體 PLC 測試。
+`0x9000` 動態 signed 模式維持 opaque；未取得原生匯出前，不開放生成。
+
 原生匯出確認了動態 16-bit 及固定配置、16/32/16-bit、逐項多行註解的結構。
 對應 PDW 和 TAB 的表記錄一致。私人原始檔不納入公開 fixtures；公開測試以程式獨立
 建立合成資料。新產物會回讀並比較全部生成欄位，但 WinProLadder GUI 匯入／另存與
 實體 PLC 行為仍需各自驗證；MCP simulation 不適用於表檔。
+
+### 尚未發布：動態混合 16/32-bit 負數
+
+動態表的 `signed` 保持 `false`，可直接在 items 傳入 16-bit 的 -32768～32767，
+或 `bits=32` 的 -2147483648～2147483647。這裡的 `signed` 欄位指固定表的 `0x9001`
+顯示模式，不是所有負值的必要開關。動態 `0x1000` cells 以 signed 32-bit 儲存，
+16-bit 負值的 cell 會符號擴展；其 raw word buffer 則只占宣告位寬。
+
+來源若把 151515 存為 16-bit，實際 word 為 20443；檢查保留原始 cells 與 bytes，回報
+`data_interpretation=invalid_register_values` 及 `value_warnings`，不把 151515 靜默當作 20443。
+修正時需明確傳 `items` 並把該筆改為 `bits=32`；後續地址按新 word 長度重算。
+固定混合位寬／32-bit 負數可用相同 cell 編碼搭配 `0x1001` 及正確固定 word 長度；此組合最初屬推導，特定 9-word 產物已獲使用者 GUI 確認；新產物仍附未驗證警告。原始匯出留在私人工作區，公開測試使用合成記錄。
 
 ## 已確認的 GUI 顯示 / Confirmed GUI display
 
@@ -117,9 +159,14 @@ TAB trailer 保留／產生已觀察到的零值，不宣稱已驗證未知 chec
 ## English
 
 Generate a standalone TAB with `generate_register_table`, using explicit `items` containing
-nonnegative `value`, `bits` (16 or 32), and optional CP950 `comment`. Dynamic allocation omits
+`value`, `bits` (16 or 32), and optional CP950 `comment`. Dynamic allocation omits
 `allocation_size`; fixed allocation requires an explicit matching word count.
 Three 16/32/16-bit items occupy four words, so fixed size must be 4.
+Fixed all-16-bit tables also accept -32768..32767. Negative values automatically enable
+`signed=true`; explicit signed display is also supported for positive-only fixed 16-bit tables.
+Dynamic tables also support mixed signed 16/32-bit cells (-2147483648..2147483647 for 32-bit),
+using flags `0x1000` with signed 32-bit cell storage. Fixed mixed-width/32-bit negative tables combine observed fixed allocation and signed cells;
+the exact nine-word sample has user-confirmed GUI usability. New outputs retain a GUI-unverified warning. Nonnegative behavior is unchanged.
 The source setting 3 was confirmed as a user configuration error; inspection retains it with
 warnings, while generation requires explicit matching size. No silent correction is performed.
 Only the observed FBs-20MC framing and R0..3839 bank are supported. `table` accepts one object

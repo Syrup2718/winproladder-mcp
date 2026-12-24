@@ -83,3 +83,28 @@ R300～R308 地址及儲存文字 `0`／`101`～`109`。地址與儲存值是分
 使用者亦確認四表合併檔（SHA-256 見 TAB 文件）匯入／顯示正常，此項為文字回報。
 其餘兩張表與合併檔尚無另存匯出比較，亦未進行 PLC 實機驗證。表檔不執行 Ladder，
 MCP simulation 不適用。原始截圖及匯出留在 Git 外。
+
+## 尚未發布：6NTC／24MA 與負數表
+
+2026-12-24，使用者對下列三份生成物文字回報「都可以用」。本批記為使用者 GUI
+使用確認，沒有另外取得 GUI 編譯、另存後回讀或實體 PLC 測試結果。
+
+| 生成物 / Artifact | 範圍 / Scope | SHA-256 |
+| --- | --- | --- |
+| `6NTC_24MA_MLC.ldr` | 24MA；MOV＋六通道 MLC | `aa2e0c3c7da2add3c3bd47b0acfab434635ec01cbfb1d8e8b6a3ad8873878eb3` |
+| `6NTC_24MA_with_module.pdw` | 原生 24MA 範本；保留 6NTC 模組與雙校正表 | `65795a607df619c58715f1ee2b066acbb7560f363849ce86045282552e6d3ba1` |
+| `fixed_negative_9words.tab` | 固定 9 words；混合 16／32-bit 負數 | `0904875366ff4246d0c14b41803c0269a0a85f4471d8d453d7cb42fa7a78bffc` |
+
+PDW 重編譯保留原生 24MA 的 256-byte 檔頭及完整 76-byte 6NTC 模組紀錄，程式由
+4 bytes 改為 30 bytes；兩張表共 400 個校正值與已核對的原生表記錄一致。
+編譯經來源／lowered／實際輸出回讀、政策、I/O／writer、checksum 與 MCP 二進位交付檢查。
+24MA 仍須原生範本；無範本初始化沒有因此開放。
+
+固定混合負數表包含 16-bit 的 -1、-500、-32768 及 32-bit 的 -1、-65536、-2147483648。
+其結構由已知固定配置及 signed cells 組合推導；此確切產物現在另有 GUI 使用確認，
+不把所有新參數組合自動標為 GUI verified。`signed=true` 的固定全 16-bit 模式另有
+原生 200-word 表記錄的逐 byte 重建證據。
+
+MLC 尚無 MCP 掃描執行模型，這批沒有完整 execution acceptance 或 PLC 執行證據。
+模組參數以原樣保留，尚未逐欄解碼；原始範本、手冊、試算表及生成物保存在 Git 外。
+使用流程見 [6NTC 指南](6ntc.md)，負數格式與越界修正見 [TAB 文件](tab-format.md)。

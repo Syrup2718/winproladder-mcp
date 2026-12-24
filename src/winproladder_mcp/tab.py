@@ -71,7 +71,15 @@ def render_tab(table: RegisterTableSpec | list[RegisterTableSpec]) -> bytes:
     if len(emitted) != len(models):
         raise ValueError("TAB emitted table count mismatch")
     for model, decoded in zip(models, emitted, strict=True):
-        for key in ("name", "comment", "start_ref", "allocation", "allocation_size", "items"):
+        for key in (
+            "name",
+            "comment",
+            "start_ref",
+            "allocation",
+            "allocation_size",
+            "signed",
+            "items",
+        ):
             if decoded[key] != model.model_dump()[key]:
                 raise ValueError("TAB emitted-field verification failed")
     return raw

@@ -94,6 +94,9 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 
 ## 交付規則
 
+使用 FBs-6NTC 前先讀 [6NTC 使用與產檔](6ntc.md)：依實際感測器曲線準備 Tx／Ty 表，
+使用原生 MLC；24MA 須提供匹配範本。模組紀錄保留不代表可任意編輯參數或推定 I/O 映射。
+
 完整 Ladder 的 PDW 使用 `generate_project_pdw`，舊 `generate_pdw` 保留簡單等長介面；
 兩者支援範圍見 [PDW 文件](pdw-format.md)。
 直接生成省略 `template_path` 並指定對應 profile，例如 `FBs-40MC-test27`；使用 v3.32 共用

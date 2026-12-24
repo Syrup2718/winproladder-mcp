@@ -13,6 +13,7 @@
 | [使用參考](reference.md) | [Usage reference](reference.en.md) | 配方、順序控制、自訂 IR 與驗收 |
 | [SPF 監視頁](spf-format.md) | [SPF monitor pages](spf-format.en.md) | 獨立監視頁、欄位範例與儲存顯示值的限制 |
 | [TAB 暫存器表](tab-format.md) | 同頁中英對照 | 單／多表匯出、動態／固定配置、16／32-bit 與註解 |
+| [6NTC 使用與產檔](6ntc.md) | 同頁中英對照 | 24MA 範本、MLC、校正表、負數與模組組態邊界 |
 | [驗證範圍](verification.md) | [Verification](verification.en.md) | 離線、GUI 與實體 PLC 驗證的差異 |
 | [產生失敗診斷](generation-diagnostics.md) | [Generation diagnostics](generation-diagnostics.en.md) | `.ldr` 失敗分類、證據缺口與安全恢復 |
 
@@ -25,6 +26,7 @@
 | [開發指南](development.md) | 環境、測試與新增指令流程 |
 | [公開發布安全](release-security.md) | 私人／公開資料隔離、同步閘門與 GitHub 殘留風險 |
 | [發布流程](project/RELEASING.md) | 版本整理、完整檢查、合併 main、標籤與 GitHub Release 流程 |
+| [Release 固定範本](project/RELEASE_TEMPLATE.md) | 每版一致的中英文分類、升級、限制、驗證與下載格式 |
 | [LDR 格式](ldr-format.md) | 容器、record、CRC 與未知資料保留 |
 | [PDW 格式與產生器](pdw-format.md) | 無範本直接生成、可選範本、metadata 改寫與驗證限制 |
 | [邏輯最佳化](logic-optimization.md) | 接圖簡化及安全限制 |

@@ -5,178 +5,184 @@
 本文件只保留對使用者有影響的版本變更。細部實作由 Git 歷史及自動測試追蹤；
 涉及 `.ldr` 編碼時，仍會註明證據範圍，避免把單一 GUI 匯出樣本誤解為所有變體皆已驗證。
 
-## 1.3.2 — 發布準備
+## Unreleased
 
-- 新增 SPF 監視頁及單／多表 TAB 產生與檢查，工具數由 25 增至 **29**，維持
-  131 個 Common evidence keys，沒有新增執行期依賴。
-- TAB 每檔支援 1～100 張表、動態／固定配置、非負 16／32-bit 值與 CP950 多行註解。
-  固定配置必須等於 word 長度；單表物件與多表清單都可使用，檢查回傳全部表格與表數。
-- 既有 PDW 暫存器表可保留型態／註解改值，或明確指定 items；配置錯誤需明確修正。
-  保留原程式、兩塊記憶體與無關記錄。從零新增 PDW 表格仍不支援。
-- 使用者確認四份單表與四表合併 TAB 的 GUI 匯入／顯示；原生多表匯出確認其中兩張表
-  的 record bytes 保持一致。其他檔案、GUI 另存回讀與 PLC 證據分開記錄。
-- SPF 限 FBs-20MC 已知 header、每檔一頁；裝置地址與儲存顯示文字分開，生成快取為
-  `0`／`OFF`，不讀寫 PLC。TAB／SPF 不執行 Ladder，MCP simulation 不適用。
-- 整理三語首頁、中英文使用／格式／驗證及發布文件，影片預覽改用高解析 16:9 縮圖。
-  main push 可自動更新 TDQS 報告與徽章；原生 SPF／TAB 不納入公開來源證據。
-- 精簡 MCP 縮排及重複 schema titles，保留所有欄位說明、約束、大小及驗證閘門。
+### 新增 / Added
+
+- **帶符號暫存器表**：動態／固定表支援 16-bit -32768～32767 與 32-bit -2147483648～2147483647，
+  含混合位寬、配置與 CP950 註解；固定全 16-bit 可使用既有帶符號顯示模式。
+- **FBs-24MA**：支援檢查、保留程式的 metadata 編輯及依原生範本重編譯；無範本初始化仍未開放。
+- **6NTC 指南**：整理六通道 MLC、校正表、範本與模組組態邊界；模組參數維持原樣保留。
+
+### 變更 / Changed
+
+- **驗證紀錄**：使用者已確認特定 24MA LDR／帶 6NTC 模組 PDW／固定 9-word 混合負數 TAB 可用。
+  確切 hashes 與證據層級記入驗證文件；未擴張為所有變體、另存回讀、GUI 編譯或實體 PLC 驗證。
+- **發布文件**：固定中英文 Release 範本與分類順序，歷史版本同步整理；Release title 只保留版本號。
+  以上來源更新尚未發布，不改動既有 v1.3.2 tag 的程式內容。
+
+### 修正 / Fixed
+
+- **位寬不符**：來源資料超出宣告位寬時保留原始內容並回報警告，須明確以 items 修正型態，避免靜默截值。
+- **能力與來源識別**：能力清單區分 24MA 範本與八種無範本機型；Git worktree 與 packed refs 正確識別為來源 checkout。
+
+## 1.3.2 — 2026-12-23
+
+### 新增 / Added
+
+- 新增 SPF 監視頁產生／檢查，以及單／多表 TAB 產生／檢查，MCP 工具由 25 個增至 **29 個**。
+- TAB 支援每檔 1～100 張表、動態／固定配置、非負 16／32-bit 值與 CP950 多行註解。
+  固定配置須等於 word 長度；既有單表物件呼叫仍可使用。
+- 既有 PDW 暫存器表支援保留型態／註解改值、明確指定 items 與固定配置修正，保留原程式、兩塊記憶體及無關記錄。
+
+### 變更 / Changed
+
+- 精簡 MCP 描述的多餘縮排及重複 schema titles，保留說明、約束、大小限制及所有驗證閘門。
+- 同步三語首頁及中英文使用／格式／驗證文件，影片預覽改用高解析 16:9 縮圖。
+- main push 可自動更新 TDQS 報告與徽章，需設定 API key 及 bot 回寫權限。
+
+本版維持 131 個 Common FUN evidence keys，無新增執行期依賴。
+SPF／TAB 使用已觀察到的 FBs-20MC header；不連線 PLC。從零新增 PDW 表格仍不支援。
+完整支援限制、GUI 證據與發布驗證結果見 [v1.3.2 發布說明](RELEASE_NOTES_1.3.2.md)。
 
 ## 1.3.1 — 2026-12-08
 
-- `generate_project_pdw` 可省略 `template_path`，以 v3.32 共用空白預設值直接產生
-  FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN；自行序列化容器與新 seed，
-  不散布或讀取私人範本／遮罩。
-- 保留既有範本模式與來源／lowered／輸出 bytes、I/O、writer、政策及 acceptance 檢查。
-  可選用相容範本沿用既有設定；不支援的 CPU 仍拒絕。
-- 八份直接生成的空白網路檔由使用者回報在 WinProLadder v3.32 開啟／顯示正常。
-  本批尚無另存回讀、GUI 編譯或實機證據；20MC 共用初始化的推導依據見 PDW 文件。
-- 統一中英文操作文件、驗證紀錄與發布說明；PDW 專案能力標示為已支援的限定範圍，
-  舊 `generate_pdw` 另標為 legacy 相容介面。版本維持 25 個工具及 131 個 Common evidence keys。
+本版讓 `generate_project_pdw` 可直接建立八種 FBs 專案，不再必須提供範本。
+
+### 新增 / Added
+
+- **無範本 PDW**：省略 `template_path`，提供完整 Ladder IR、對應 profile 與 I/O 契約，即可生成 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN。
+- **原生初始化**：自行序列化檔頭、名稱、初始記憶體與設定並產生新 seed；執行時不需 WinProLadder 或私人範本／遮罩。
+- **產檔檢查**：沿用共用編譯器及來源／lowered／輸出 bytes 的政策、I/O、writer、acceptance 檢查；合成測試涵蓋八種機型、獨立讀取算法、註解、狀態頁、副程式標籤、交付及拒絕／不覆寫。
+
+### 變更 / Changed
+
+- **文件與能力**：同步中英文操作、驗證與發布說明；舊 `generate_pdw` 標為 legacy 相容介面。
+
+升級要求、已知限制與歷史驗證見 [v1.3.1 發布說明](RELEASE_NOTES_1.3.1.md)。
 
 ## 1.3.0 — 2026-12-04
 
-### PDW 專案
+本版擴充 PDW 專案與原生指令工作流程，共 25 個 MCP 工具。
 
-- 新增 `rewrite_pdw_metadata`，安全改寫專案名稱、成對狀態頁與既有等筆數 Modbus 命令，或明確移除表格。
-  分區及網路／元件註解由 `generate_project_pdw` 生成；metadata 改寫保留無關註解與指令。
-- 擴充 FBs-10MC／14MC／24MC／44MN 版面，沿用既有 20MC／32MC／40MC／60MC；
-  10MC／14MC／24MC 的 profile 僅供 PDW，不冒用其他 CPU 的 LDR header。
-- 支援既有 Modbus Master 表格的等筆數語意編輯，保留未知欄位；不支援任意表格種類或變更筆數。
-- 新增具型別指令分析、未知範圍與註解矛盾診斷；具名副程式支援參數區塊複製、CALL、LBL、RTS 與標籤位置重建。
-- 生成的專案名稱預設與輸出檔名相同，可明確指定；支援受限的舊元件名稱 padding 正規化。
+### 新增 / Added
 
-### 原生指令與政策
+- **Metadata 改寫**：新增 `rewrite_pdw_metadata`，可改專案名稱、成對狀態頁、既有等筆數 Modbus Master 命令，或明確移除表格；保留程式與無關資料。
+- **PDW 型號**：整合 FBs-10MC／14MC／24MC／44MN 與既有 20MC／32MC／40MC／60MC 範本版面。
+- **分析與副程式**：提供具型別指令分析、未知範圍／註解矛盾診斷，以及參數複製、CALL／LBL／RTS 具名副程式與連結位置重建。
+- **原生指令**：擴充暫存器 PV 計時器、比較接 MOV、PID 取樣／接線、M-BUS Port 1–4、比較選擇／保持、多輸出七日排程；有離線模型的形式加入回歸檢查。
 
-- 擴充暫存器 PV 計時器、比較接 MOV、PID 暫存器取樣時間與連接式輸出、M-BUS Port 1–4、
-  比較選擇／保持及多輸出的七日排程；有離線模型的形式加入對應回歸測試。
-- 區別有意義的 M1952／M1957 硬體模式控制與無意義 M-to-M 複製；來源、lowered program 與輸出 bytes 的政策檢查持續生效。
+### 變更 / Changed
 
-### 驗證邊界
+- **專案名稱**：預設使用輸出檔名，可明確指定 `project_name`；省略新選項時保留對應範本資料，並支援受限舊元件名稱 padding 正規化。
+- **硬體控制政策**：允許具實際硬體意義的 M1952／M1957 模式控制，持續拒絕無意義 M-to-M 複製及隱藏 helper，來源／lowered／輸出檢查保留。
 
-- 提供 25 個 MCP tools，維持 131 個 Common FUN evidence keys。
-- 私有 GUI 測試涵蓋產生檔開啟、顯示及另存回讀：1,032 bytes 指令、副程式連結、狀態頁及通訊表格保持不變。
-  GUI 移除隱含主程式 END 的註解並重排元件註解；另存新檔不自動更改內部專案名稱。
-- 原始樣本、截圖與私人分析資料不散布。通用控制流程、未知編碼、其他表格形式與硬體執行不在已驗證範圍。
-  PID、LCNV 與通訊指令未宣稱具完整離線執行模型，亦未宣稱實體 PLC 或離線 GUI 編譯驗證。
+升級要求、已知限制與歷史驗證見 [v1.3.0 發布說明](RELEASE_NOTES_1.3.0.md)。
 
 ## 1.2.2 — 2026-12-01
 
-### 相容性變更
+本版修正網路修改的安全檢查與離線模型，並改善原生 FUN 選用引導。
 
-- `modify_network` 現在必須提供完整 `io_contract`；`strict_writers` 預設為 `true`。
-  舊呼叫需新增契約；需要允許重複普通線圈時，可明確設為 `false` 並檢查 `writer_policy`。
-  修改後仍有未知網路時拒絕寫檔，`allow_unverified` 不會略過 I/O、writer 或工作區政策。
+### 變更 / Changed
 
-### 修正
+- **修改契約**：`modify_network` 必須提供完整 `io_contract`，`strict_writers` 預設改為 `true`；未知網路保留時拒絕寫檔。
+- **原生 FUN 引導**：指南與查詢提供需求對照，優先檢查 LCNV、INC／DEC；相接的偏移／縮放算術提供 LCNV 提示，不自動重寫或宣稱語意等價。
 
-- 修改網路的來源模型、lowered program 及實際輸出 bytes 都檢查 I/O 與 writer，
-  並回報檢查結果和驗證警告；檢查失敗不產生檔案，來源不變。
-- 修正離線模型遇到負除數時的商／餘數，以及無號運算負常數與暫存器解讀不一致。
-- CMP／ZNCMP 停用時保留當前輸出，不再覆寫初始值或其他網路更新。
+### 修正 / Fixed
 
-### 改善
+- **編輯驗證**：來源、lowered program 及實際輸出 bytes 都檢查 I/O／writer；失敗不產檔，來源保留。
+- **整數模擬**：修正負除數的商／餘數，以及無號運算負常數的 16-bit 解讀。
+- **比較停用**：CMP／ZNCMP 停用時保留目前輸出，不覆寫初始值或其他網路的更新。
 
-- 精簡指南與指令查詢新增需求到原生 FUN 的用途對照；線性換算優先檢查 LCNV，
-  遞增／遞減優先檢查原生 INC／DEC。移除矛盾舊說明與算術替代範例。
-- 相接的偏移／縮放算術會提示檢查 LCNV；提示不自動重寫，也不證明語意等價。
-  LCNV 仍需明確初始化的參數表，仍無離線執行模型，不可僅為通過模擬而替換指令。
-
-仍提供 24 個工具與 131 個 Common FUN evidence keys。本版未新增 GUI 匯入、
-另存再開啟或實體 PLC 驗證證據。
+升級要求、已知限制與歷史驗證見 [v1.2.2 發布說明](RELEASE_NOTES_1.2.2.md)。
 
 ## 1.2.1 — 2026-11-24
 
-### 修正
+本版修正 FUN170～175 比較接點的常數 operand，工具數維持 24 個。
 
-- 修正 FUN170～175 比較接點未能產生一般合法常數 operand 的問題。首段或串聯位置現在
-  可使用 `0..32767` 常數 `Sb`，並可在有限離線模型中執行直接 R/D 比較鏈。FUN175 串聯
-  常數形式有原生樣本；其他關係／位置沿用
-  相同 F6 constant marker 與既有 opcode family，證據等級為 inferred。精確的
-  `R100 > 0 AND R100 < 100 AND D1 = 1 -> Y0` 產物已由使用者確認 GUI 顯示正確；尚未完成
-  GUI 另存再開啟或 PLC 實機驗證。
+### 修正 / Fixed
+
+- **比較常數**：FUN170～175 的首段及串聯位置可接受 0～32767 常數 `Sb`，涵蓋六種有號 16-bit 關係，不再拒絕一般合法常數。
+- **直接比較鏈**：可直接產生 `R100 > 0 AND R100 < 100 AND D1 = 1 -> Y0`，不以 helper 暫存器或 FUN37 ZNCMP 取代；有限離線模型可執行直接 R/D 比較鏈。
+
+升級要求、已知限制與歷史驗證見 [v1.2.1 發布說明](RELEASE_NOTES_1.2.1.md)。
 
 ## 1.2.0 — 2026-11-23
 
-### 修正
+本版新增參數化 Common FUN 產生器與結構化診斷，共 24 個 MCP 工具。
 
-- `.ldr`／`.pdw` artifact 下載工具在檔案不存在時，現在回傳穩定的
-  `ARTIFACT_NOT_FOUND` 結構化錯誤與 `written=false`，不再落入一般 MCP 例外。
-- 元件註解的 `COMMENT` 現在會在寫檔前依 WinProLadder 限制檢查 CP950／Big5 編碼長度，
-  超過 16 bytes 便拒絕；空白通常為 1 byte，中文字通常為 2 bytes。
-- 修正 FUN8 MOV 有號 16 位元常數來源的編碼：使用者提供的 WinProLadder `MOV.ldr`
-  匯出確認 4 組取樣 operand 使用 `F5AC`，而非先前推估的 `F6AC`。其他常數值沿用同一
-  operand form 產生，尚未逐值取得 GUI 匯出或實體 PLC 執行證據。
-- GUI 探測證實先前推導的 ADCNV `Pl=1` opcode 實際顯示為 FUN161P，FUN93D 非 HSC0 的
-  selector bytes 則會改變 32-bit `S`。兩種錯誤形式均已從 schema 與 encoder 撤回，現在
-  會在寫檔前拒絕；既有 ADCNV `Pl=0` 與 FUN93D `S=0/CN=HSC0/D=PV` 保持不變。
+### 新增 / Added
 
-### 新增
+- **Common FUN 產生器**：新增 `generate_common_fun_ldr`，支援 131 個 evidence keys，沿用 Production codec、政策、I/O、CRC、輸出回讀與 writer 檢查。
+- **產檔診斷**：回報八類 `generation_code`、pipeline stage、網路／operand、證據缺口、重試條件與驗證層級；成功回報已套用的安全恢復。
+- **Operand 支援**：FUN11～14 支援有號 16-bit 常數 `Sb`；FUN11 ADD 支援取樣的直接暫存器 `Sb`。FUN8 MOV 與共用直接暫存器 codec 支援 OR 區 R3904～R3967。
+- **高速計數器**：FUN92 HSCTR 支援 HSC1、HSC2、HSC3、HSTA，非 HSC0 形式須明確指定相容 CPU profile。
+- **公開發布閘門**：檢查受限證據路徑、常見憑證與私人路徑，再執行完整驗證；公開測試不依賴私人證據。
 
-- 新增 LDR 產生失敗診斷：八類 `generation_code`、pipeline stage、Network／operand、
-  證據缺口、重試條件與驗證層級；成功時另回報既有 lowering 實際套用的安全恢復。
-- 依使用者提供的 WinProLadder `private native export` 匯出，補上 FUN11 ADD 的暫存器 `Sb`
-  編解碼，並讓 FUN8 MOV 與共用直接暫存器編碼可使用 OR 區 `R3904～R3967`。
-  `R3904` 由 GUI 匯出錨定，其餘 OR 位址依同一位址公式延伸；新產生的變體仍需另行
-  GUI 匯入與實體 PLC 驗證。
-- 新增參數化 `generate_common_fun_ldr`，目前包含 131 個 Common evidence keys，沿用同一套
-  Production codec、policy、I/O contract、CRC、解碼回讀與 writer 檢查；這個數字不代表
-  131 個完整 FUN 或所有 operand/mode 均已支援。
-- FUN11～14 支援有號 16 位元常數 `Sb`；負常數以及 FUN92 HSCTR 的 HSC1、HSC2、HSC3、
-  HSTA 已由使用者確認可在 WinProLadder GUI 正確顯示。它們尚未完成 GUI 另存再開啟或
-  PLC 實機驗證，非 HSC0 selector 仍要求明確 CPU profile。
+### 修正 / Fixed
+
+- **MOV 常數**：依原生匯出修正 FUN8 MOV 有號 16-bit 常數來源 opcode；四組取樣 operand 支持 `F5AC`。
+- **不成立的編碼形式**：撤回 ADCNV `Pl=1` 與 FUN93D 非 HSC0 推定形式，寫檔前拒絕；前者 GUI 顯示為 FUN161P，後者改變 32-bit 來源值。已取樣的 ADCNV `Pl=0` 與 FUN93D HSC0 形式保留。
+- **下載錯誤**：檔案不存在時回傳 `ARTIFACT_NOT_FOUND` 及 `written=false`，避免一般 MCP 例外。
+- **元件註解**：寫檔前檢查 `COMMENT` 不超過 16 bytes CP950／Big5 長度。
+
+升級要求、已知限制與歷史驗證見 [v1.2.0 發布說明](RELEASE_NOTES_1.2.0.md)。
 
 ## 1.1.1 — 2026-11-10
 
-- compact 回應改為程式預設，並在能力、設計與 artifact 回應標示 `response_mode`；
-  可用 `--full-responses` 明確要求完整內容。
-- 驗證證據拆分為本次 artifact、既有 payload anchor 與實體 PLC 三個層級，移除容易
-  誤讀的泛稱 `import_verified`。
-- 產檔錯誤提供穩定錯誤碼與 `written=false`；同名檔案另提供建議名稱。
-- 高階控制回報只列出該 recipe 實際參與編譯的欄位與假設；無 timer 時不再回傳
-  timer 設定警語。
-- 高階產生工具接受 `target_profile`；未指定時在精簡摘要前置顯示假設 profile，timer
-  程式另標示時間基準尚未驗證。
-- 將使用者提供的 FBs-32MC 回存樣本版面整合至 PDW 型號白名單，並對應既有
-  `FBs-32MC-test30` Ladder profile；新增解析、重建及完整專案產生回歸測試。
-- 修正 compact artifact 摘要漏掉 `.ldr` 巢狀驗證警告的問題；文字摘要、頂層結構化
-  `warnings` 與 `validation.warnings` 現在一致，並加入含 arithmetic 警告的 stdio 回歸測試。
-- 精簡 MCP server 全域 instructions，補齊工具用途、選用界線、參數語意與 output schema；
-  完整 Ladder／Network IR schema 改由 `get_design_guide(detail=true)` 提供，避免在
-  `tools/list` 重複大型 union，同時保留執行期 Pydantic 驗證。
-- `inspect_rtc_snapshot` 改用具名且有範圍說明的 RTC register schema；設計指南也明確說明
-  `detail` 預設值、完整範例與適用時機。
-- 明確區分 PDW 新建與以既有範本另存修改的非覆寫流程，並改善工具間 shadowing 判斷所需的
-  描述界線。
-- 工作區稽核摘要分開顯示原始內容與本機產物的失效連結。
-- 更新鎖定的 `certifi` 與 `PyJWT` 傳遞依賴，以修正已知安全公告。
-- 將公開 MCP 介面由 22 項精簡為 19 項基礎工具：移除已被高階產生器取代的
-  `create_ldr`、`create_start_stop`，並將指令族群列表合併到
-  `get_instruction_capabilities`；加上 4 項實驗性 PDW 工具，目前共 23 項。
+本版統一精簡回應、驗證證據及工具界線，並整合 FBs-32MC PDW。
+
+### 新增 / Added
+
+- **PDW 型號**：整合 FBs-32MC 回存樣本版面，對應 `FBs-32MC-test30`，加入解析、重建與專案產生回歸檢查。
+- **診斷與 profile**：產檔失敗提供穩定錯誤碼、`written=false` 及同名建議名稱；高階產生接受 `target_profile`，顯示實際 recipe 欄位、假設 profile 與適用的 timer 警告。
+
+### 變更 / Changed
+
+- **回應預設**：預設採 compact 並標示 `response_mode`；以 `--full-responses` 取得完整回應。
+- **證據分級**：區分本次 artifact、既有 payload anchor 與實體 PLC 證據，取代含糊的 `import_verified`。
+- **Schema 與說明**：精簡全域 instructions 及 `tools/list`；完整 Ladder／Network schema 改由 `get_design_guide(detail=true)` 提供，執行期 Pydantic 驗證保留。RTC schema 加入具名範圍，PDW 新建／另存與工具選用界線更清楚。
+- **工作區稽核**：分開回報原始內容與本機產物的失效連結。
+
+### 移除 / Removed
+
+- **舊工具**：移除 `create_ldr`、`create_start_stop`，改用高階產生器；指令族群列表併入 `get_instruction_capabilities`。介面整理後為 19 個基礎工具加 4 個實驗性 PDW 工具，共 **23 個**。
+
+### 修正 / Fixed
+
+- **驗證警告**：修正 compact artifact 漏掉巢狀 LDR 警告；文字、頂層 `warnings` 與 `validation.warnings` 一致，加入 arithmetic 警告的 stdio 回歸檢查。
+
+### 安全性 / Security
+
+- **傳遞依賴**：更新鎖定的 `certifi` 與 `PyJWT` 以處理當時已知安全公告；原紀錄未列公告編號。
+
+升級要求、已知限制與歷史驗證見 [v1.1.1 發布說明](RELEASE_NOTES_1.1.1.md)。
 
 ## 1.1.0 — 2026-11-05
 
-- 新增實驗性 `.pdw` 檢查、範本生成與二進位下載，共提供 26 項 MCP 工具。
-- 新增共用 Ladder 編譯器的可變長度 PDW 產生器，支援 FBs-20MC／40MC／60MC 本機範本。
-- 支援主程式分區、區域／網路註解及 CP950／Big5 元件註解與說明。
-- 支援保留、選用、排序及重複使用本機樣本已有的擴充模組紀錄；未知參數保持原樣。
-- 寫檔前檢查來源、lowered program 與解碼後的實際輸出，保留 I/O、政策及 acceptance 檢查。
-- 私人範本由使用者本機提供；repository 不包含私人 PDW 樣本或遮罩。
-- 新增英文 README、英文功能總覽、英文使用文件及中英共用的 FUNC 支援表。
+本版加入實驗性 PDW 範本工作流程，MCP 工具由 22 個增至 26 個。
 
-在 1.1.0 發布時，PDW 仍為實驗功能：24MC／32MC 已有樣本但尚未整合；FUNC199 僅不透明辨識，
-流程控制生成、未知模組參數初始化及硬體相容性驗證尚未提供。
-特定輸出已有使用者 GUI 開啟回報，不能推及所有新輸出；未完成實體 PLC 驗證。
+### 新增 / Added
+
+- **PDW 工具**：新增 `.pdw` 檢查、本機範本產生與二進位下載。
+- **完整專案產生**：共用 Ladder 編譯器支援可變長度程式，適用 FBs-20MC／40MC／60MC 本機範本。
+- **分區與註解**：支援具名主程式分區、分區／網路註解，以及 CP950／Big5 元件註解與說明。
+- **擴充模組**：可保留、選用、排序及重複使用範本已有的模組紀錄，未知參數保持原樣。
+- **產檔驗證**：寫檔前檢查來源、lowered program 與解碼後輸出，保留 I/O、工作區政策及選用 acceptance 檢查。
+- **英文文件**：新增英文首頁、功能總覽、使用文件與中英共用 FUNC 支援表。
+
+升級要求、已知限制與歷史驗證見 [v1.1.0 發布說明](RELEASE_NOTES_1.1.0.md)。
 
 ## 1.0.0 — 2026-10-21
 
-- 提供 WinProLadder `.ldr` 的產生、解析、分析、修改與二進位下載。
-- 支援高階控制配方、順序控制、自訂 Ladder IR 與 22 項 MCP 工具。
-- 寫檔前檢查 schema、I/O 契約、資源跨度、工作區政策及解碼後輸出。
-- 新增 compact 能力查詢、acceptance 報告與嚴格 writer 檢查。
-- 新增 CP950／Big5 元件註解 `.txt` 產生功能。
-- 完成 Windows、macOS、Linux 安裝入口與鎖定依賴。
-- 專案採用 MIT License，版權持有人為 syrup2718。
-- 精簡公開範例，將測試專用 IR 移至測試 fixtures。
+首次穩定版提供離線 LDR 檔案工作流程，共 22 個 MCP 工具。
 
-此版本的測試、靜態檢查與 MCP 整合均已通過。這些結果屬於離線驗證，
-不代表所有輸出都已完成 WinProLadder GUI 匯入或實體 PLC 驗證。
+### 新增 / Added
+
+- **LDR 工作流程**：產生、解析、檢查、分析、修改、驗證及二進位下載 WinProLadder `.ldr`。
+- **Ladder 產生**：支援高階控制配方、順序控制、自訂 Ladder IR 與原生指令。
+- **產檔檢查**：檢查 schema、I/O 契約、資源跨度、工作區政策、writer 及解碼後輸出，提供 compact 能力查詢與 acceptance 報告。
+- **元件註解**：產生 CP950／Big5 元件註解 `.txt`。
+- **安裝與授權**：提供 Windows、macOS、Linux 安裝入口及鎖定依賴，採用 MIT License；公開範例與測試 fixture 分開。
+
+升級要求、已知限制與歷史驗證見 [v1.0.0 發布說明](RELEASE_NOTES_1.0.0.md)。

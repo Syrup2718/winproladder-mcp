@@ -944,8 +944,9 @@ def build_server(
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
         """Compile Ladder IR into PDW directly, or use a local CPU template.
 
-        FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN only. Omit template_path for v3.32 empty
-        defaults/no modules; a template retains settings. Replaces program annotations;
+        FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC/44MN direct; 24MA template-only.
+        Direct uses v3.32 empty defaults/no modules; templates retain settings.
+        Replaces annotations;
         Network.comment allows CR/LF. Sections use source indexes; labelled subprograms support
         table_call/RETURN/END and relocation. General control flow/FUNC199 unsupported.
         module_order=null preserves, [] removes; other orders need exact local catalog records.
@@ -1105,15 +1106,16 @@ def build_server(
         ],
         table: Annotated[
             RegisterTableSpec | list[RegisterTableSpec],
-            Field(description="One table or ordered list; unique names, 1..100 tables."),
+            Field(description="One table or ordered list."),
         ],
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Create an FBs-20MC .tab containing one table or an ordered list of up to 100 tables.
+        """Create one FBs-20MC .tab with 1..100 uniquely named tables.
 
-        Choose dynamic or fixed allocation; fixed size must equal word count. 32-bit cells consume
-        two words. inspect_register_table reads TAB; rewrite_pdw_metadata edits existing PDW tables.
-        Verifies both buffers; returns bytes/link, SHA-256 and warnings. No overwrite or PLC access;
-        GUI import unverified. Other types/banks are unsupported.
+        Dynamic or fixed allocation; fixed size is word count (32-bit=2). Signed negatives:
+        16/32-bit; fixed 32-bit inferred. inspect_register_table reads;
+        rewrite_pdw_metadata edits PDW.
+        Verifies both buffers; returns bytes/link, SHA-256, warnings. No overwrite/PLC access.
+        GUI import unverified; other types/banks unsupported.
         """
         result = service.write_register_table(output_name, table)
         return artifact_result(

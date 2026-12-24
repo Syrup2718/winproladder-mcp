@@ -7,6 +7,7 @@ from typing import Any
 from .register_tables import (
     RegisterTableItem,
     RegisterTableSpec,
+    RegisterValueRangeError,
     decode_register_buffers,
     register_buffers,
 )
@@ -17,8 +18,14 @@ def _edit_register_words(
     payload: bytes, checksum: bytes, values: Any, *, items: Any = None, allocation_size: Any = None
 ) -> tuple[int, bytes, bytes]:
     decoded = read_table(0x1015, payload, checksum)
-    if decoded["data_interpretation"] not in {"dynamic_register_words", "fixed_register_words"}:
+    if decoded["data_interpretation"] not in {
+        "dynamic_register_words",
+        "fixed_register_words",
+        "invalid_register_values",
+    }:
         raise ValueError("Value edits require a supported register-table template")
+    if decoded["data_interpretation"] == "invalid_register_values" and items is None:
+        raise ValueError("Out-of-range source cells require explicit items to correct bit widths")
     if items is None:
         if not isinstance(values, list) or not 1 <= len(values) <= 1000:
             raise ValueError("Dynamic register values require 1..1000 integers within capacity")
@@ -47,11 +54,14 @@ def _edit_register_words(
             if allocation_size is None
             else allocation_size,
             "items": checked_items,
+            "signed": decoded["signed"],
         }
     )
     _, pos = _strings(payload, 3, terminated=True)
     # Retain the exact sampled name/reference/allocation header and trailer.
     prefix = bytearray(payload[: pos + 10])
+    if table.signed:
+        struct.pack_into("<H", prefix, pos + 4, decoded["flags_raw"] | 0x8000)
     if allocation_size is not None:
         struct.pack_into("<HH", prefix, pos + 6, allocation_size, allocation_size)
     result = bytes(prefix)
@@ -60,7 +70,7 @@ def _edit_register_words(
         and sum(i.bits // 16 for i in table.items) > decoded["capacity_words"]
     ):
         raise ValueError("Dynamic register values exceed stored capacity")
-    for buffer in register_buffers(table.items):
+    for buffer in register_buffers(table.items, signed=table.signed):
         result += len(buffer).to_bytes(4, "little") + buffer
     if len(result) > 65535:
         raise ValueError("Register table record exceeds 65535 bytes")
@@ -153,18 +163,42 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
             raise ValueError("Unexpected bytes after PDW table buffers")
         register_data: dict[str, Any] = {}
         dynamic = (flags, requested) == (0x1000, 0)
-        fixed = flags == 0x1001 and requested == capacity and requested > 0
+        signed = flags == 0x9001
+        fixed = flags in {0x1001, 0x9001} and requested == capacity and requested > 0
         if kind == 0x40 and checksum == b"\0\0" and (dynamic or fixed):
             ref = strings[2].decode("ascii")
-            items = decode_register_buffers(raw_buffers)
+            try:
+                items = decode_register_buffers(raw_buffers, signed=signed)
+            except RegisterValueRangeError as error:
+                return {
+                    "name": strings[0].decode("cp950"),
+                    "comment": strings[1].decode("cp950"),
+                    "start_ref": ref,
+                    "type_code": kind,
+                    "flags_raw": flags,
+                    "data_interpretation": "invalid_register_values",
+                    "allocation": "dynamic" if dynamic else "fixed",
+                    "allocation_size": None if dynamic else requested,
+                    "requested_words": requested,
+                    "capacity_words": capacity,
+                    "signed": signed,
+                    "items": error.items,
+                    "values": [item["value"] for item in error.items],
+                    "value_warnings": [str(error)],
+                    "buffers": buffers,
+                    "representation": "modern",
+                    "checksum": "not_verified",
+                }
+            word_count = sum(item.bits // 16 for item in items)
             RegisterTableSpec(
                 name=strings[0].decode("cp950"),
                 comment=strings[1].decode("cp950"),
                 start_ref=ref,
                 items=items,
-                allocation="dynamic",
+                allocation="fixed" if signed else "dynamic",
+                allocation_size=word_count if signed else None,
+                signed=signed,
             )
-            word_count = sum(item.bits // 16 for item in items)
             if dynamic and word_count > capacity:
                 raise ValueError("Register values exceed stored capacity")
             address = int(ref[1:])
@@ -181,7 +215,12 @@ def read_table(tag: int, payload: bytes, checksum: bytes) -> dict[str, Any]:
                 else [
                     f"Fixed allocation {requested} differs from serialized word count {word_count}"
                 ],
-                "value_encoding": "nonnegative_int16_int32",
+                "value_encoding": "signed_int16"
+                if signed
+                else "signed_int16_int32_cells"
+                if any(item.value < 0 for item in items)
+                else "nonnegative_int16_int32",
+                "signed": signed,
                 "values": [item.value for item in items],
                 "items": [item.model_dump() for item in items],
                 "value_word_count": word_count,

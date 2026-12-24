@@ -21,6 +21,9 @@ Connect an AI agent through MCP, describe your requirements, and generate `.ldr`
 > [!IMPORTANT]
 > This is an unofficial offline tool. It does not connect to or download programs to a PLC.
 
+Current source additionally includes unreleased 24MA template recompilation and signed mixed tables.
+See the [6NTC guide](../6ntc.md) and [Unreleased changes](CHANGELOG.en.md#unreleased).
+
 ## Demo video
 
 <p align="center">

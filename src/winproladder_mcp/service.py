@@ -470,6 +470,16 @@ class Service:
                 "TAB framing is limited to observed FBs-20MC table resources",
                 "Project table values do not write or initialize a PLC",
                 "The record trailer is not a verified checksum",
+                *(
+                    ["Fixed 32-bit negative cells combine observed formats; GUI import unverified"]
+                    if any(
+                        t["allocation"] == "fixed"
+                        and not t["signed"]
+                        and any(item["value"] < 0 for item in t["items"])
+                        for t in decoded.tables
+                    )
+                    else []
+                ),
             ],
         }
 

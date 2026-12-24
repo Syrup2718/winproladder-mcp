@@ -118,7 +118,7 @@ def test_fixed_pdw_correction_is_explicit_and_preserves_every_other_record():
         {"start_ref": "D30"},
         {"allocation_size": 4},
         {"items": [{"value": True}]},
-        {"items": [{"value": -1}]},
+        {"items": [{"value": -32769}]},
         {"items": [{"value": 32768}]},
         {"items": [{"value": 2147483648, "bits": 32}]},
         {"items": [{"value": 1, "comment": "bad\0text"}]},

@@ -9,6 +9,8 @@ and safely rewriting FATEK WinProLadder files. It does not connect to a PLC.
   generation pipeline.
 - Read [docs/agent-guide.md](docs/agent-guide.md) before generating or modifying Ladder.
 - Read [docs/development.md](docs/development.md) before implementation or test work.
+- Read [docs/project/RELEASING.md](docs/project/RELEASING.md) and use its
+  [release template](docs/project/RELEASE_TEMPLATE.md) before preparing or revising a GitHub Release.
 - Read [docs/ldr-format.md](docs/ldr-format.md) or [docs/pdw-format.md](docs/pdw-format.md)
   before changing a file codec.
 - Read `.winproladder-policy.json` for every Ladder operation. Never disable, bypass,

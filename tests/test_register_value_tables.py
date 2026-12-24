@@ -66,7 +66,7 @@ def test_dynamic_value_resize_preserves_configuration_and_program(values):
     assert result["allocation"] == "dynamic"
 
 
-@pytest.mark.parametrize("values", [[], [True], [-1], [32768], [1.5], ["1"], [1] * 1001])
+@pytest.mark.parametrize("values", [[], [True], [-32769], [32768], [1.5], ["1"], [1] * 1001])
 def test_invalid_or_unverified_values_fail_before_writing(values):
     with pytest.raises(ValueError):
         encode_tables([{"template_name": "VALUES", "values": values}], [table_record()])

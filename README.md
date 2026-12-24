@@ -20,6 +20,9 @@
 > [!IMPORTANT]
 > 本專案是非官方的離線工具，不會連線或下載程式到 PLC。
 
+目前原始碼另含尚未發布的 24MA 範本重編譯與帶符號混合表支援；
+使用流程見 [6NTC 指南](docs/6ntc.md)，版本狀態見 [Unreleased](docs/project/CHANGELOG.md#unreleased)。
+
 ## 演示影片
 
 <p align="center">

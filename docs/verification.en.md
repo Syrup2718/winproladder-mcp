@@ -96,3 +96,25 @@ comparison was supplied for the other two cases. The user also confirmed normal 
 of the combined four-table file by text; no saved-back export was provided for that file.
 There is no physical PLC evidence. Ladder
 simulation does not apply. Screenshots/exports remain outside Git; new artifacts need GUI checks.
+
+## Unreleased: 6NTC, FBs-24MA and signed tables
+
+On 2026-12-24 the user reported all three generated 24MA LDR, module-preserving PDW and fixed
+nine-word mixed-negative TAB artifacts as usable. This is recorded as user-confirmed GUI
+usability, without a separate GUI compilation, saved-back comparison or physical PLC result.
+The exact filenames and SHA-256 hashes are listed in the shared [artifact record](verification.md).
+
+The PDW retained the native 24MA 256-byte header and complete 76-byte 6NTC module record while
+recompiling a four-byte program into a 30-byte MOV/MLC program. Two calibration tables retain
+400 values matching the verified native table records. Source/lowered/emitted checks, policy,
+I/O/writers, checksums and MCP binary delivery passed. Direct 24MA initialization remains disabled.
+
+The fixed table combines observed allocation framing and signed cells, with 16-bit -1/-500/-32768
+and 32-bit -1/-65536/-2147483648. That exact composition now also has GUI usability evidence;
+new variants are not automatically verified. The separate fixed all-16-bit signed-display mode
+has a byte-identical reconstruction of a native 200-word record.
+
+MLC has no MCP scan execution model, so this does not establish full executable acceptance or
+PLC behavior. Module parameters are retained, not interpreted field by field. Private templates,
+manuals, spreadsheets and artifacts remain outside Git. See the [6NTC guide](6ntc.md) and
+[TAB reference](tab-format.md) for usage, signed formats and explicit out-of-width corrections.

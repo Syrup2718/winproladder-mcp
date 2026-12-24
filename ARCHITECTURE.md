@@ -152,7 +152,8 @@ limited to the existing validated normalization and lowering pipeline. See
 PDW generation uses the same source/lowered/emitted policy, I/O, writer and acceptance checks.
 When `template_path` is absent, `pdw_project.new_project` serializes the shared v3.32 FBs defaults
 and a fresh encoding seed for the eight supported model/profile pairs. It reads no bundled or
-private template. An optional local template retains existing configuration. Both modes converge
+private template. An optional local template retains existing configuration; FBs-24MA requires
+its matching native template and is excluded from direct initialization. Both modes converge
 on the existing PDW compiler and exclusive artifact write; unknown source data remains preserved
 or rejected in template mode. Program-preserving metadata edits verify byte preservation rather
 than claiming to revalidate the original instructions.

@@ -1,9 +1,9 @@
-"""Observed nonnegative 16/32-bit register-table cells and allocation settings."""
+"""Observed fixed signed-word and dynamic signed-cell register tables."""
 
 import struct
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 
 from .registers import register_span
 
@@ -21,14 +21,14 @@ def table_text(text: str, *, name: bool = False) -> bytes:
 
 class RegisterTableItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    value: Annotated[StrictInt, Field(ge=0, le=2147483647)]
+    value: Annotated[StrictInt, Field(ge=-2147483648, le=2147483647)]
     bits: Literal[16, 32] = 16
-    comment: str = Field(default="", description="CP950 cell comment; CR/LF allowed.")
+    comment: str = Field(default="", description="CP950 comment; CR/LF allowed.")
 
     @model_validator(mode="after")
     def check(self) -> "RegisterTableItem":
-        if self.bits == 16 and self.value > 32767:
-            raise ValueError("16-bit table values must be in 0..32767")
+        if self.bits == 16 and not -32768 <= self.value <= 32767:
+            raise ValueError("16-bit table values must be in -32768..32767")
         table_text(self.comment)
         return self
 
@@ -36,18 +36,31 @@ class RegisterTableItem(BaseModel):
 class RegisterTableSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(description="Table name; 1..100 CP950 bytes.")
-    start_ref: str = Field(description="First R address in R0..3839; 32-bit cells use two words.")
+    start_ref: str = Field(description="Start R0..3839; 32-bit=2 words.")
     items: list[RegisterTableItem] = Field(min_length=1, max_length=1000)
     allocation: Literal["dynamic", "fixed"] = "dynamic"
     allocation_size: Annotated[StrictInt, Field(ge=1, le=3840)] | None = Field(
-        default=None, description="Fixed size in words; must equal total serialized word count."
+        default=None, description="Fixed word count; must match all cells (32-bit=2)."
     )
     comment: str = ""
+    signed: StrictBool = Field(
+        default=False,
+        description="Fixed 16-bit signed display; auto for negatives.",
+    )
 
     @model_validator(mode="after")
     def check(self) -> "RegisterTableSpec":
         table_text(self.name, name=True)
         table_text(self.comment)
+        self.signed = self.signed or (
+            self.allocation == "fixed"
+            and all(item.bits == 16 for item in self.items)
+            and any(item.value < 0 for item in self.items)
+        )
+        if self.signed and (
+            self.allocation != "fixed" or any(item.bits != 16 for item in self.items)
+        ):
+            raise ValueError("Signed register tables currently require fixed 16-bit allocation")
         if not self.start_ref.startswith("R"):
             raise ValueError("Register tables support the observed R0..3839 bank only")
         word_count = sum(item.bits // 16 for item in self.items)
@@ -67,17 +80,36 @@ class RegisterTableSpec(BaseModel):
         return self
 
 
-def register_buffers(items: list[RegisterTableItem]) -> tuple[bytes, bytes]:
-    words = b"".join(item.value.to_bytes(item.bits // 8, "little") for item in items)
+def register_buffers(
+    items: list[RegisterTableItem], *, signed: bool = False
+) -> tuple[bytes, bytes]:
+    values = [item.value & ((1 << item.bits) - 1) for item in items]
+    words = b"".join(
+        value.to_bytes(item.bits // 8, "little") for item, value in zip(items, values, strict=True)
+    )
     cells = len(items).to_bytes(2, "little")
     for item in items:
         comment = table_text(item.comment) + b"\0"
         cells += len(comment).to_bytes(2, "little") + comment
-        cells += struct.pack("<HI", 0x40 if item.bits == 16 else 0x60, item.value)
+        # Fixed signed display zero-extends words; dynamic cells store signed 32-bit values.
+        value = item.value & (0xFFFF if signed else 0xFFFFFFFF)
+        cells += struct.pack("<HI", 0x40 if item.bits == 16 else 0x60, value)
     return len(words).to_bytes(4, "little") + words, len(cells).to_bytes(4, "little") + cells
 
 
-def decode_register_buffers(buffers: list[bytes]) -> list[RegisterTableItem]:
+class RegisterValueRangeError(ValueError):
+    """Structurally consistent source cells with out-of-range typed values; never normalize."""
+
+    def __init__(self, items: list[dict[str, int | str]]):
+        super().__init__(
+            "Register cell value exceeds its declared bit width; explicit items required"
+        )
+        self.items = items
+
+
+def decode_register_buffers(
+    buffers: list[bytes], *, signed: bool = False
+) -> list[RegisterTableItem]:
     words, cells = buffers
     if any(
         len(data) < 4 or int.from_bytes(data[:4], "little") != len(data) - 4 for data in buffers
@@ -89,7 +121,8 @@ def decode_register_buffers(buffers: list[bytes]) -> list[RegisterTableItem]:
     if not 1 <= count <= 1000:
         raise ValueError("Unsupported register cell count")
     pos = 6
-    items = []
+    raw_items: list[dict[str, int | str]] = []
+    expected_words = b""
     for _ in range(count):
         if pos + 2 > len(cells):
             raise ValueError("Truncated register comment length")
@@ -99,14 +132,27 @@ def decode_register_buffers(buffers: list[bytes]) -> list[RegisterTableItem]:
         if not length or end + 6 > len(cells) or cells[end - 1] != 0:
             raise ValueError("Invalid register comment framing")
         comment = cells[pos : end - 1].decode("cp950", errors="strict")
+        table_text(comment)
         kind, value = struct.unpack_from("<HI", cells, end)
         if kind not in {0x40, 0x60}:
             raise ValueError("Unsupported register value representation")
-        items.append(
-            RegisterTableItem(value=value, bits=16 if kind == 0x40 else 32, comment=comment)
-        )
+        if signed:
+            if kind != 0x40 or value > 65535:
+                raise ValueError("Unsupported signed register value representation")
+            if value >= 32768:
+                value -= 65536
+        elif value >= 2147483648:
+            value -= 4294967296
+        bits = 16 if kind == 0x40 else 32
+        raw_items.append({"value": value, "bits": bits, "comment": comment})
+        expected_words += (value & ((1 << bits) - 1)).to_bytes(bits // 8, "little")
         pos = end + 6
-    if pos != len(cells) or register_buffers(items) != (words, cells):
+    if pos != len(cells) or words[4:] != expected_words:
+        raise ValueError("Register value representations disagree")
+    if any(item["bits"] == 16 and not -32768 <= int(item["value"]) <= 32767 for item in raw_items):
+        raise RegisterValueRangeError(raw_items)
+    items = [RegisterTableItem.model_validate(item) for item in raw_items]
+    if register_buffers(items, signed=signed) != (words, cells):
         raise ValueError("Register value representations disagree")
     return items
 
@@ -120,8 +166,9 @@ def encode_register_table(table: RegisterTableSpec) -> tuple[int, bytes, bytes]:
     fixed = table.allocation == "fixed"
     size = (table.allocation_size or 0) if fixed else 0
     capacity = size if fixed else 3840 - int(table.start_ref[1:])
-    payload += struct.pack("<IHHH", 0x40, 0x1001 if fixed else 0x1000, size, capacity)
-    for buffer in register_buffers(table.items):
+    flags = (0x1001 if fixed else 0x1000) | (0x8000 if table.signed else 0)
+    payload += struct.pack("<IHHH", 0x40, flags, size, capacity)
+    for buffer in register_buffers(table.items, signed=table.signed):
         payload += len(buffer).to_bytes(4, "little") + buffer
     if len(payload) > 65535:
         raise ValueError("Register table record exceeds 65535 bytes")

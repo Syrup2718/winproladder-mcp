@@ -19,10 +19,15 @@ local template retains existing configuration.
 Inspection, project names, sections, CP950 comments, status pages, existing communication-table
 fields and bounded named subprograms remain available. The eight direct empty-network artifacts
 have user-reported GUI opening/display evidence; save/reopen and PLC evidence remain separate.
-Register tables support nonnegative 16/32-bit cells, CP950 comments and standalone TAB
+Register tables also support fixed signed 16-bit and dynamic mixed signed 16/32-bit cells in unreleased source, alongside nonnegative 16/32-bit cells, CP950 comments and standalone TAB
 generation with dynamic/fixed allocation; fixed size must match word count. See [TAB support](../tab-format.md).
 General control flow and FUNC199 remain restricted. See [PDW scope](../pdw-format.md) and
 [verification](../verification.en.md). No vendor or customer templates are distributed.
+
+Unreleased source also supports native FBs-24MA template recompilation while retaining
+modules/settings; direct 24MA initialization remains disabled. Fixed mixed signed 16/32-bit
+tables combine observed formats and have user-confirmed GUI usability for the exact nine-word
+sample; new variants and PLC behavior still require separate checks.
 
 ## Outputs
 

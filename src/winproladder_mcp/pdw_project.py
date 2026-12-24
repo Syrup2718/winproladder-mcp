@@ -34,10 +34,13 @@ MODEL_PROFILES = {
     "FBs-40MC": "FBs-40MC-test27",
     "FBs-60MC": "FBs-60MC-test16",
     "FBs-44MN": "FBs-44MN-test13",
+    "FBs-24MA": "FBs-24MA",
 }
 INSPECTION_MODELS = set(MODEL_PROFILES)
 # shortcut: sampled FBs layouts only; extend after checking another CPU's header and defaults.
-DIRECT_PROFILES = {profile: model for model, profile in MODEL_PROFILES.items()}
+DIRECT_PROFILES = {
+    profile: model for model, profile in MODEL_PROFILES.items() if model != "FBs-24MA"
+}
 
 
 def new_project(profile: str) -> bytes:

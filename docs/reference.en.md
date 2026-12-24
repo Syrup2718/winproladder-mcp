@@ -106,7 +106,7 @@ safe-recovery rules.
 | Tool | When to use it |
 | --- | --- |
 | `inspect_pdw` | Inspect CPU, sections, typed coverage/unknown ranges, annotations, pages, tables and subprogram labels |
-| `generate_project_pdw` | Compile complete Ladder and an I/O contract directly for supported FBs CPUs; optionally use a local template for existing configuration |
+| `generate_project_pdw` | Compile Ladder and an I/O contract for eight direct FBs CPUs; 24MA requires a native template, retaining existing configuration |
 | `rewrite_pdw_metadata` | Retain instructions while editing names, pages, register values, same-count Modbus commands or removing tables |
 | `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |
 | `get_pdw_artifact` | Download the new PDW |
@@ -118,7 +118,9 @@ Generation and metadata rewrites default `project_name` to the output filename s
 For `status_pages`, omitted/null preserves, `[]` removes and a list replaces pages. For `tables`,
 omitted/null preserves and `[]` removes. A nonempty list replaces the table set: use
 `template_name` plus `values` to retain register-cell types/comments, or `items` to specify
-nonnegative 16/32-bit values and CP950 comments. Fixed size must match word count; explicit
+signed 16/32-bit values and CP950 comments in dynamic/fixed allocation (negative-value support
+is unreleased). The exact fixed mixed-negative sample has user-confirmed GUI usability; new
+artifacts still need checks. Fixed size must match word count; explicit
 `allocation_size` corrects a fixed template. Alternatively, edit known Modbus tables by
 `template_name` plus `commands` without changing transaction count. Metadata rewrites do not rebuild sections or
 network/component comments; use project generation for those. `normalize_component_names=true`

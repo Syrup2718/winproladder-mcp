@@ -8,25 +8,54 @@ from .design import design_guide, native_function_guide
 from .generation_diagnostics import diagnostic_capabilities
 from .ir import Ladder, Network, block_catalog, start_stop
 from .pdw import capabilities as pdw_capabilities
-from .pdw_project import DIRECT_PROFILES
+from .pdw_project import DIRECT_PROFILES, MODEL_PROFILES
 from .runtime import simulation_capabilities
 
 
 def build_identity() -> dict[str, str | None]:
     """Identify a source checkout without invoking Git or requiring it in installations."""
-    git = Path(__file__).resolve().parents[2] / ".git"
+    marker = Path(__file__).resolve().parents[2] / ".git"
+    checkout = marker.is_dir() or marker.is_file()
     commit = None
-    if git.is_dir():
-        head = (git / "HEAD").read_text(encoding="ascii").strip()
-        if head.startswith("ref: "):
-            ref = git / head.removeprefix("ref: ")
-            if ref.is_file():
-                commit = ref.read_text(encoding="ascii").strip()
-        elif len(head) >= 7:
-            commit = head
+    try:
+        git = marker
+        if marker.is_file():
+            link = marker.read_text(encoding="utf-8").strip()
+            git = (marker.parent / link.removeprefix("gitdir: ")).resolve()
+            if not link.startswith("gitdir: "):
+                return {"commit": None, "distribution_state": "source_checkout_unreleased"}
+        if checkout:
+            common_file = git / "commondir"
+            common = (
+                (git / common_file.read_text(encoding="utf-8").strip()).resolve()
+                if common_file.is_file()
+                else git
+            )
+            head = (git / "HEAD").read_text(encoding="ascii").strip()
+            if head.startswith("ref: "):
+                name = head.removeprefix("ref: ")
+                for directory in (git, common):
+                    ref = directory / name
+                    if ref.is_file():
+                        commit = ref.read_text(encoding="ascii").strip()
+                        break
+                if commit is None and (common / "packed-refs").is_file():
+                    for line in (common / "packed-refs").read_text(encoding="ascii").splitlines():
+                        parts = line.split()
+                        if len(parts) == 2 and parts[1] == name:
+                            commit = parts[0]
+                            break
+            else:
+                commit = head
+    except (OSError, UnicodeError):
+        commit = None
+    if commit is not None and (
+        len(commit) not in {40, 64} or any(c not in "0123456789abcdef" for c in commit)
+    ):
+        commit = None
     return {
         "commit": commit,
-        "distribution_state": "source_checkout_unreleased" if git.is_dir() else "packaged_release",
+        "distribution_state": "source_checkout_unreleased" if checkout else "packaged_release",
     }
 
 
@@ -69,6 +98,12 @@ def capabilities() -> dict[str, Any]:
                 "templates": "optional for existing project configuration and module records",
             },
             "inspection_tool": "inspect_pdw",
+            "template_generation": {
+                "model_profiles": dict(MODEL_PROFILES),
+                "template_required_profiles": [
+                    profile for profile in MODEL_PROFILES.values() if profile not in DIRECT_PROFILES
+                ],
+            },
             "record_inventory": "file offsets, sizes, checksum status and payload SHA-256",
             "metadata_tool": "rewrite_pdw_metadata; populated instructions, both memories and "
             "unrelated records retained byte for byte",
@@ -82,16 +117,7 @@ def capabilities() -> dict[str, Any]:
             "populated_projects": "inspection of sampled main/subprogram extents and R/D "
             "comment tables; unverified memory mappings reported; generation remains strict",
             "status": "supported_sample_bound",
-            "models": [
-                "FBs-10MC",
-                "FBs-14MC",
-                "FBs-20MC",
-                "FBs-24MC",
-                "FBs-32MC",
-                "FBs-40MC",
-                "FBs-60MC",
-                "FBs-44MN",
-            ],
+            "models": list(MODEL_PROFILES),
             "pdw_only_profiles": ["FBs-10MC", "FBs-14MC", "FBs-24MC"],
             "project_name": "explicit project_name or output filename stem; CP950, 1..100 bytes",
             "compiler": "shared Ladder IR and native instruction compiler",
@@ -119,7 +145,9 @@ def capabilities() -> dict[str, Any]:
             "arbitrary table creation, bit transactions and hardware parameters remain unsupported",
             "register_value_tables": "Existing R0..3839 templates: template_name+values retains "
             "cell types/comments; template_name+items edits value/bits/comment. Dynamic/fixed "
-            "allocation retained, 1..1000 nonnegative 16/32-bit cells; both buffers verified. "
+            "allocation retained, 1..1000 signed 16/32-bit cells "
+            "(selected fixed 32-bit GUI samples confirmed); "
+            "both buffers verified. "
             "No new PDW tables or live PLC writes; standalone TAB creation available",
             "opaque_initial_memory": "Retained only when compiled program and component records "
             "are byte-identical to the template; changed contexts are rejected",
@@ -135,7 +163,8 @@ def capabilities() -> dict[str, Any]:
             "validated slots in the secondary label directory are rebuilt from emitted offsets. "
             "General JMP/CALL, loops and MC/MCE remain rejected for PDW",
             "gui_verification": "user confirmed the eight direct empty-network artifacts in "
-            "WinProLadder v3.32; save/reopen and new program forms require separate checks",
+            "WinProLadder v3.32, plus exact 24MA/6NTC LDR/PDW examples; "
+            "save/reopen and new forms require separate checks",
             "real_plc_verified": False,
         },
         "profile": "Exact sampled headers: FBs-20MC, FBs-24MA (test6), FBs-24MA-test7, "
@@ -204,7 +233,8 @@ def capabilities() -> dict[str, Any]:
             "inspect_tool": "inspect_register_table",
             "artifact": "Standalone .tab, 1..100 uniquely named tables, observed FBs-20MC framing",
             "allocation": "dynamic or fixed; fixed requires explicit allocation_size",
-            "values": "nonnegative 16/32-bit, CP950 table/cell comments, R0..3839",
+            "values": "signed 16/32-bit, CP950, R0..3839; "
+            "exact fixed-negative GUI sample confirmed",
             "verification": "Both buffers and emitted fields compared; selected single/multi-table "
             "GUI imports user-confirmed; new artifacts and physical PLC remain unverified",
             "writes": "new files only; no PLC access or memory initialization",

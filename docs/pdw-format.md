@@ -34,6 +34,11 @@ changes move file offsets, so offsets must be read from the actual returned arti
 
 Keep local templates outside the repository and ensure that you have permission to use them.
 
+FBs-24MA is additionally supported for inspection and program-preserving metadata edits
+using a user-supplied native file. Template-based recompilation additionally supports the
+matching `FBs-24MA` Ladder profile through the same source/lowered/emitted checks. Direct
+initialization remains disabled: an existing module record is not evidence for empty CPU defaults.
+
 ## Direct generation (v1.3.1)
 
 Omit `template_path` to create a supported FBs project from explicit WinProLadder v3.32 empty-project
@@ -273,7 +278,17 @@ and comment; `items` explicitly sets `value`, `bits` and `comment`. Fixed alloca
 flags `0x1001` and matching size fields, which must equal the serialized word count for new
 outputs. Inspection retains inconsistent source settings with `allocation_valid=false` and
 warnings. An explicit `allocation_size` correction is permitted for fixed templates; no silent
-correction is made. Negative/float/unsigned-high values and other banks remain unsupported.
+correction is made. Fixed all-16-bit tables additionally support signed values -32768..32767
+with flags `0x9001`; negative values enable this display flag, and edits retain an existing signed
+flag even when all new values are nonnegative. The cell buffer zero-extends the 16-bit two's-complement
+word to four bytes, rather than sign-extending it. Fixed mixed-width/32-bit negative tables combine the observed `0x1001` allocation framing
+with signed cells; the exact nine-word sample now has user-confirmed GUI usability, while
+new variants still need separate checks. Float/unsigned-high
+values and other banks remain unsupported.
+Dynamic tables additionally support signed 16/32-bit cells with flags `0x1000`. Their cell values
+are signed 32-bit integers, including sign extension for negative 16-bit values. Source values
+outside their declared width are reported as `invalid_register_values`; raw bytes are preserved,
+and edits require explicit corrected `items` rather than silently wrapping the value.
 New PDW tables, changed starting addresses and allocation-mode conversion are unsupported;
 standalone [TAB generation](tab-format.md) needs no project template.
 
