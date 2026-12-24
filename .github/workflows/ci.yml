@@ -10,7 +10,7 @@ jobs:
         include:
           - os: windows-latest
             validation: quick
-          - os: macos-latest
+          - os: macos-15-intel
             validation: quick
           - os: ubuntu-latest
             validation: full
