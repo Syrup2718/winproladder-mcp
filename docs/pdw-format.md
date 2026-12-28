@@ -175,6 +175,24 @@ layouts `program_bytes` includes the full stored extent, including program-endin
 Ordered coincident unit addresses can be inspected as empty sections; no network boundaries
 are inferred from section names.
 
+Pass `section_exports` to `inspect_pdw` as a map from unit name to workspace LDR path
+to verify original network boundaries. For example, pass these tool arguments:
+
+```json
+{
+  "path": "project.pdw",
+  "section_exports": {"MAIN": "main.ldr"}
+}
+```
+
+The MCP validates the LDR header and record CRCs, then compares each network with the PDW.
+The native RTC-guarded CALL layout permits differences
+in the export's slot word only when the PDW slot and packed target symbol have been verified.
+Known instructions after an opaque network can then be reported individually. Matching a section
+export or verifying these native call targets does not enable program rewrites.
+Inspection likewise checks the sampled unconditional CALL to label `8` when its explicit PDW
+slot resolves to that label. This form does not enable generic CALL generation.
+
 R/D annotations use PDW IDs `0x4000 + R index` and `0x3000 + D index`, separate from
 instruction register encoding. Supported annotation ranges are R0..8071 and D0..4095; this is
 not a claim of instruction operand or CPU compatibility. Their table names are checked against

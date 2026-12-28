@@ -10,6 +10,8 @@ publishing private reverse-engineering records or third-party samples.
 - Input size and record framing are bounded before allocation.
 - Record CRC is validated by default; forensic reads must opt out explicitly.
 - Known records decode to typed Ladder IR and re-encode deterministically.
+- Read and inspect support length-prefixed CP950 network comments in native exports.
+  The sampled FBs-20MC export header variant and annotated records remain read-only.
 - Unknown records remain opaque on lossless read/export paths.
 - Semantic edits are rejected when the document contains unsupported framing or networks.
 - Generated files are parsed and decoded from the exact emitted bytes before the final write gate.

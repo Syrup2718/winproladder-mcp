@@ -48,7 +48,7 @@ and source/lowered/emitted-byte validation as `generate_ldr`.
 | 50–59 | BDIST, shifts, rotates, Gray/BIN, DECOD, ENCOD, 7SG | ✅ | ✅ | — | Sampled non-P forms and bounded lengths / 已取樣非 P 形式與有限長度 |
 | 60–65 | ASC, SEC, HMS, HEX, ASCII, LBL | ✅ | ✅ | — | ASCII is limited; labels are 1–6 alphanumeric characters / ASCII 有限；標籤為 1–6 位英數字 |
 | 66 | JMP | ✅ | ⚠️ | — | Exact complete sampled program only / 僅限完整且逐 byte 相同的取樣程式 |
-| 67 | CALL | ✅ | ⚠️ | ⚠️ | Bounded parameter-copy `table_call` with named LBL/RTS; PDW rebuilds label slots; no general CALL support / 限參數複製加具名 LBL／RTS 的 `table_call`，PDW 重建標籤位置；非通用 CALL |
+| 67 | CALL | ✅ | ⚠️ | ⚠️ | PDW inspection checks native RTC weekday targets and the sampled unconditional call to label `8`. Generation and simulation remain limited to named parameter-copy `table_call` with LBL/RTS / PDW 可核對原生 RTC 週碼呼叫及取樣的無條件標籤 `8` 呼叫；生成與模擬限搭配 LBL／RTS 的具名參數複製 `table_call` |
 | 68 | RTS | ✅ | ⚠️ | ⚠️ | Explicit `return` in linked named subprograms; bounded depth, no recursion / 限連結具名副程式的明確 `return`，深度有界且禁止遞迴 |
 | 74 | IMDIO | ✅ | ✅ | — | Main-unit I/O with explicit contract / 主機 I/O 且必須明確宣告契約 |
 | 76–80 | TKEY, HKEY, DSW, 7SGDL, MUXI | ✅ | ✅ | — | Explicit physical I/O and exclusive work areas / 明確實體 I/O 與獨占工作區 |

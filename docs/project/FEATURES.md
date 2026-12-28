@@ -13,6 +13,11 @@ PDW 無範本生成支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及
 專案支援分區、中文註解、狀態頁、既有表格編輯及限定具名副程式；詳見
 [PDW 範圍](../pdw-format.md)與 [6NTC 指南](../6ntc.md)。
 
+`read_ldr` 與 `inspect_ldr` 可讀取已辨識的 FBs-20MC 原生匯出及 CP950 網路註解。
+`inspect_pdw` 可用 `section_exports` 核對分區邊界，再辨識未知網路後方的獨立指令。
+副程式報告可核對原生 RTC 週碼呼叫及取樣的無條件標籤 `8` 呼叫，另以
+`supported_for_generation` 回報標籤目錄是否符合生成器支援範圍。詳見 [參數參考](../reference.md#pdw-工作流程)。
+
 SPF 每檔一頁，TAB 每檔 1～100 張表，兩者均限 FBs-20MC 已知資源 header。
 暫存器表支援動態／固定配置、16／32-bit 正負值與 CP950 註解；固定配置需與 word 長度
 一致。檔案儲存值與 PLC 即時值分開，格式及生成限制見 [SPF](../spf-format.md) 與

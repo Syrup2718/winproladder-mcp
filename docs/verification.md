@@ -34,6 +34,13 @@ WinProLadder GUI 顯示；這不是 131 個不同 FUN 編號，也不涵蓋每�
 精確支援範圍請看 [FUNC 支援表](supported-functions.md)，並以執行中的
 `get_instruction_capabilities` 回應為準。
 
+## v1.3.4 原生匯出與 PDW 檢查
+
+公開合成測試涵蓋含 CP950 網路註解的 LDR 回讀、損壞註解拒絕、分區匯出比對、
+未知網路後的已知指令辨識，以及 CALL slot 與目標標籤的對照。本版新增項目屬離線檔案
+與編碼檢查，尚無 GUI 匯入、另存回讀、GUI 編譯或實體 PLC 測試。發布驗證數字見
+[1.3.4 發布說明](project/RELEASE_NOTES_1.3.4.md)。
+
 ## v1.3.0 PDW GUI 驗證
 
 另有一份 FBs-40MC 測試專案經使用者在 WinProLadder 開啟、檢視並另存，

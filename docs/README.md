@@ -11,7 +11,7 @@
 | [功能總覽](project/FEATURES.md) | [Features](project/FEATURES.en.md) | 支援能力、限制與工具分組 |
 | [FUNC 支援表](supported-functions.md) | 同頁中英對照 | 原生指令的解析、產生與模擬狀態 |
 | [使用參考](reference.md) | [Usage reference](reference.en.md) | 配方、順序控制、自訂 IR 與驗收 |
-| [PDW 專案](pdw-format.md) | [PDW support](pdw-format.md) | CPU／profile、直接／範本生成、分區、註解與既有表格 |
+| [PDW 專案](pdw-format.md) | [PDW support](pdw-format.md) | CPU／profile、直接／範本生成、分區匯出核對、註解與既有表格 |
 | [SPF 監視頁](spf-format.md) | [SPF monitor pages](spf-format.en.md) | 獨立監視頁、欄位範例與儲存顯示值的限制 |
 | [TAB 暫存器表](tab-format.md) | 同頁中英對照 | 單／多表匯出、動態／固定配置、16／32-bit 與註解 |
 | [6NTC 使用與產檔](6ntc.md) | 同頁中英對照 | 24MA 範本、MLC、校正表、負數與模組組態邊界 |
@@ -28,7 +28,7 @@
 | [公開發布安全](release-security.md) | 私人／公開資料隔離、同步閘門與 GitHub 殘留風險 |
 | [發布流程](project/RELEASING.md) | 版本整理、完整檢查、合併 main、標籤與 GitHub Release 流程 |
 | [Release 固定範本](project/RELEASE_TEMPLATE.md) | 每版一致的中英文分類、升級、限制、驗證與下載格式 |
-| [LDR 格式](ldr-format.md) | 容器、record、CRC 與未知資料保留 |
+| [LDR 格式](ldr-format.md) | 容器、record、CRC、原生匯出註解與未知資料保留 |
 | [邏輯最佳化](logic-optimization.md) | 接圖簡化及安全限制 |
 | [手冊與 RTC](manual-limits-rtc.md) | 運算元範圍與萬年曆參考 |
 

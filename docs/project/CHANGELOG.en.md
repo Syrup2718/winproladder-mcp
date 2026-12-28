@@ -6,6 +6,19 @@ This file lists only user-facing changes. Git history and automated tests retain
 details. Entries involving `.ldr` encoding still state their evidence boundary so that a single GUI
 export is not mistaken for verification of every generated variant.
 
+## Unreleased
+
+### Added
+
+- **PDW section inspection**: Optional `section_exports` in `inspect_pdw` verifies network boundaries against matching native LDR exports and identifies supported instructions after opaque networks.
+- **Subprogram call inspection**: Verify native RTC weekday calls and the sampled unconditional call to label `8`. The report distinguishes verified call targets from generator support for the label directory.
+
+### Fixed
+
+- **Native FBs-20MC LDR exports**: Read records with length-prefixed CP950 network comments, verify their CRCs, and retain the original bytes. This export variant stays read-only.
+
+See the [draft 1.3.4 release notes](RELEASE_NOTES_1.3.4.md) for upgrade steps and candidate validation.
+
 ## 1.3.3 — 2026-12-24
 
 ### Added

@@ -69,7 +69,7 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `get_design_guide` | 設計流程、範例與 schema |
 | `get_ldr_artifact` | 下載生成的 `.ldr` |
 | `get_pdw_artifact` | 下載生成或改寫的 `.pdw` |
-| `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格及指令覆蓋／未知範圍與標籤連結 |
+| `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格、指令覆蓋與標籤連結；可傳 `section_exports` 核對分區的網路邊界 |
 | `rewrite_pdw_metadata` | 修改名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可要求舊名稱 padding 正規化 |
 | `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
 | `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |

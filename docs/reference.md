@@ -101,11 +101,18 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 
 | 工具 | 選擇時機 |
 | --- | --- |
-| `inspect_pdw` | 先查主機、分區、指令覆蓋／未知範圍、註解、狀態頁、表格及副程式標籤 |
+| `inspect_pdw` | 檢查主機、分區、指令覆蓋、註解、狀態頁、表格與副程式標籤。可附分區匯出核對網路邊界 |
 | `generate_project_pdw` | 八種 FBs 機型可直接生成；24MA 須原生範本。接受完整 Ladder 與 I/O 契約，可沿用模組設定 |
 | `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令或移除表格 |
 | `generate_pdw` | 舊的一／兩列等長 X→Y 相容介面；一般專案使用 `generate_project_pdw` |
 | `get_pdw_artifact` | 下載新產生的 PDW |
+
+`section_exports` 是選用的「PDW 單元名稱 → 同工作區 LDR 路徑」對照，見
+[工具請求範例](pdw-format.md#populated-project-inspection)。
+匯出檔須符合機型、CRC 和分區程式內容。核對成功後，`instruction_report.sections`
+以 `boundaries: "matched_section_export"` 標記該分區。未支援的指令仍列入 `unknown_ranges`。
+`label_directory.verified` 表示目錄或已知 CALL 目標通過核對，
+`label_directory.supported_for_generation` 則指出目錄是否符合生成器的支援範圍。
 
 直接生成省略 `template_path`，指定對應 profile，例如 `FBs-40MC-test27`，使用 v3.32 共用
 空白預設值且無擴充模組。可嵌入分區、註解、狀態頁與限定具名副程式。

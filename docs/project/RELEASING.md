@@ -5,6 +5,8 @@
 [v1.3.3 發布說明](RELEASE_NOTES_1.3.3.md)。
 本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
+[v1.3.4 發布說明草稿](RELEASE_NOTES_1.3.4.md)記錄本機候選版的驗證狀態。
+
 ## 發布說明規格
 
 - **標題**：GitHub 的 `Release title` 只填版本號 `X.Y.Z`（例如 `1.3.3`），tag 使用 `vX.Y.Z`。

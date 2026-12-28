@@ -33,6 +33,14 @@ Private verification records currently cover at least one representative form fo
 does not cover every valid parameter combination. No GUI save/reopen or physical PLC execution is
 claimed for that set.
 
+## v1.3.4 native exports and PDW inspection
+
+Public synthetic tests cover reading LDRs with CP950 network comments, rejecting malformed
+comments, matching section exports, identifying known instructions after opaque networks,
+and resolving CALL slots to target labels. The new coverage is for offline file and encoding
+checks. GUI import, save/reopen, GUI compilation, and physical PLC tests are unverified for
+these features. See the [1.3.4 release notes](project/RELEASE_NOTES_1.3.4.md) for release metrics.
+
 See [supported FUNC instructions](supported-functions.md) and query the running server with
 `get_instruction_capabilities` for the exact current scope.
 

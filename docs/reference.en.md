@@ -105,11 +105,19 @@ safe-recovery rules.
 
 | Tool | When to use it |
 | --- | --- |
-| `inspect_pdw` | Inspect CPU, sections, typed coverage/unknown ranges, annotations, pages, tables and subprogram labels |
+| `inspect_pdw` | Inspect CPU, sections, instruction coverage, annotations, pages, tables and subprogram labels. Accepts matching exports to verify section boundaries |
 | `generate_project_pdw` | Compile Ladder and an I/O contract for eight direct FBs CPUs; 24MA requires a native template, retaining existing configuration |
 | `rewrite_pdw_metadata` | Retain instructions while editing names, pages, register values, same-count Modbus commands or removing tables |
 | `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |
 | `get_pdw_artifact` | Download the new PDW |
+
+The optional `section_exports` maps PDW unit names to LDR paths in the same workspace. See the
+[tool request example](pdw-format.md#populated-project-inspection).
+Each export must match the CPU, pass CRC validation and match the section program.
+`instruction_report.sections` marks verified sections with `boundaries: "matched_section_export"`.
+Unsupported instructions remain in `unknown_ranges`. `label_directory.verified` reports a checked
+directory or recognized call targets. `label_directory.supported_for_generation` reports whether the
+directory is supported by the generator.
 
 For direct generation omit `template_path` and use a matching profile, e.g. `FBs-40MC-test27`.
 This initializes shared v3.32 empty defaults with no expansion modules and supports sections,

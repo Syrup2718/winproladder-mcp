@@ -13,6 +13,13 @@ a matching native template; direct initialization is not available. Projects sup
 CP950 comments, status pages, existing-table edits and bounded named subprograms. See
 [PDW support](../pdw-format.md) and the [6NTC guide](../6ntc.md).
 
+`read_ldr` and `inspect_ldr` support the recognized native FBs-20MC exports and their CP950
+network comments. `inspect_pdw` can verify section boundaries against `section_exports` and
+identify supported instructions after an opaque network. Its subprogram report checks native
+RTC weekday calls and the sampled unconditional call to label `8`. The
+`supported_for_generation` field reports generator support for the label directory.
+See the [usage reference](../reference.en.md#pdw-workflow).
+
 SPF contains one page per file; TAB contains 1..100 tables. Both use the observed FBs-20MC
 resource header. Register tables support dynamic/fixed allocation, positive and negative
 16/32-bit values, and CP950 comments; fixed allocation must match word count. Stored values
