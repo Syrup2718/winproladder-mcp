@@ -8,11 +8,14 @@ import shlex
 import subprocess
 import sys
 import time
+import tomllib
 import uuid
+from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
+from xml.etree import ElementTree
 
 SECRET_ASSIGNMENT = re.compile(
     r"(?i)\b(api[_-]?key|authorization|credential|password|secret|token)\b"
@@ -63,7 +66,7 @@ def _display_command(command: tuple[str, ...]) -> str:
     return redact(shlex.join(command))
 
 
-def _run_step(step: Step, root: Path, log: TextIO, *, echo: bool) -> int:
+def _run_step(step: Step, root: Path, log: TextIO, *, echo: bool, summary: bool) -> int:
     command_text = _display_command(step.command)
     log.write(f"COMMAND: {command_text}\n")
     log.flush()
@@ -83,20 +86,25 @@ def _run_step(step: Step, root: Path, log: TextIO, *, echo: bool) -> int:
     except OSError as error:
         message = redact(f"Unable to start command: {error}\n")
         log.write(message)
-        if echo:
+        if echo or summary:
             print(message, end="", file=sys.stderr, flush=True)
         return 127
     assert process.stdout is not None
+    tail: deque[str] = deque(maxlen=20)
     for line in process.stdout:
         safe_line = redact(line)
         log.write(safe_line)
         log.flush()
+        tail.append(safe_line)
         if echo:
             print(safe_line, end="", flush=True)
-    return process.wait()
+    code = process.wait()
+    if code and summary:
+        print("".join(tail), end="", file=sys.stderr, flush=True)
+    return code
 
 
-def validation_steps(root: Path, mode: str, run_dir: Path) -> list[Step]:
+def validation_steps(root: Path, mode: str, run_dir: Path, *, release: bool = False) -> list[Step]:
     python = sys.executable
     steps = [
         Step("format", (python, "-m", "ruff", "format", "--check", ".")),
@@ -111,6 +119,11 @@ def validation_steps(root: Path, mode: str, run_dir: Path) -> list[Step]:
         raise ValueError(f"Unknown validation mode: {mode}")
     coverage_report = run_dir / "coverage.json"
     audit_report = run_dir / "workspace-audit.json"
+    evidence = (
+        (f"--basetemp={run_dir / 'pytest'}", f"--junitxml={run_dir / 'pytest.xml'}")
+        if release
+        else ()
+    )
     steps.extend(
         [
             Step(
@@ -124,6 +137,7 @@ def validation_steps(root: Path, mode: str, run_dir: Path) -> list[Step]:
                     "--cov-report=term-missing",
                     f"--cov-report=json:{coverage_report}",
                     "--cov-fail-under=90",
+                    *evidence,
                 ),
             ),
             Step(
@@ -154,6 +168,7 @@ def execute_validation(
     steps: list[Step] | None = None,
     output_root: Path | None = None,
     echo: bool = True,
+    release_commit: str | None = None,
 ) -> tuple[int, Path]:
     """Execute every step, persist after each one, and return exit code plus latest JSON."""
 
@@ -164,7 +179,10 @@ def execute_validation(
     run_dir = validation_root / run_id
     run_dir.mkdir()
     latest = validation_root / "latest.json"
-    selected_steps = steps if steps is not None else validation_steps(root, mode, run_dir)
+    summary = release_commit is not None
+    selected_steps = (
+        steps if steps is not None else validation_steps(root, mode, run_dir, release=summary)
+    )
     report: dict[str, object] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -189,7 +207,7 @@ def execute_validation(
         started = _timestamp()
         before = time.perf_counter()
         with log_path.open("x", encoding="utf-8") as log:
-            returncode = _run_step(step, root, log, echo=echo)
+            returncode = _run_step(step, root, log, echo=echo, summary=summary)
         duration = round(time.perf_counter() - before, 3)
         result = {
             "name": step.name,
@@ -203,7 +221,7 @@ def execute_validation(
         results.append(result)
         report["steps"] = results
         _write_json(latest, report)
-        if echo:
+        if echo or summary:
             print(
                 f"[{step.name}] {'PASS' if returncode == 0 else 'FAIL'} "
                 f"({duration:.3f}s) log={log_path}",
@@ -220,9 +238,48 @@ def execute_validation(
         }
     )
     _write_json(latest, report)
-    if echo:
+    if echo or summary:
         print(f"Validation {'passed' if passed else 'failed'}; report={latest}", flush=True)
+    if passed and release_commit is not None:
+        evidence = collect_release_evidence(root, run_dir, release_commit)
+        path = run_dir / "release-evidence.json"
+        _write_json(path, evidence)
+        print(json.dumps(evidence, ensure_ascii=False), flush=True)
+        print(f"Release evidence: {path}", flush=True)
     return (0 if passed else 1), latest
+
+
+def collect_release_evidence(root: Path, run_dir: Path, commit: str) -> dict[str, object]:
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    manifests = list(run_dir.glob("pytest/release-acceptance*/artifacts/release-*/manifest.json"))
+    if len(manifests) != 1:
+        raise ValueError("Expected exactly one release acceptance manifest from pytest.")
+    manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
+    rejections = manifest["rejections"]
+    if (
+        manifest["version"] != project["version"]
+        or manifest["status"] != "passed"
+        or not rejections
+        or not all(result is True for result in rejections.values())
+    ):
+        raise ValueError("Release acceptance evidence is incomplete or for a different version.")
+    suite = ElementTree.parse(run_dir / "pytest.xml").getroot().find("testsuite")
+    if suite is None:
+        raise ValueError("Missing pytest test counts.")
+    skipped = int(suite.attrib["skipped"])
+    coverage = json.loads((run_dir / "coverage.json").read_text(encoding="utf-8"))
+    return {
+        "version": project["version"],
+        "commit": commit,
+        "platform": sys.platform,
+        "tests_passed": int(suite.attrib["tests"]) - skipped,
+        "tests_skipped": skipped,
+        "coverage": round(coverage["totals"]["percent_covered"], 2),
+        "tools": len(manifest["tools"]),
+        "acceptance_cases": len(manifest["cases"]),
+        "rejection_checks": len(rejections),
+        "manifest": str(manifests[0]),
+    }
 
 
 def main() -> None:
@@ -234,9 +291,19 @@ def main() -> None:
         action="store_true",
         help="Basic checks, full coverage gate, MCP self-check, and workspace audit",
     )
+    parser.add_argument("--release-commit", help="Capture compact release evidence for this SHA")
     args = parser.parse_args()
+    if args.release_commit and (
+        not args.full or not re.fullmatch(r"[0-9a-f]{40}", args.release_commit)
+    ):
+        parser.error("--release-commit requires --full and a full Git commit SHA")
     root = Path(__file__).resolve().parents[1]
-    code, _ = execute_validation(root, "full" if args.full else "quick")
+    code, _ = execute_validation(
+        root,
+        "full" if args.full else "quick",
+        echo=args.release_commit is None,
+        release_commit=args.release_commit,
+    )
     raise SystemExit(code)
 
 

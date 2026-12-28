@@ -1,3 +1,5 @@
 """Offline FATEK WinProLadder LDR tools and direct PDW project generation."""
 
-__version__ = "1.3.4"
+from importlib.metadata import version
+
+__version__ = version("winproladder-mcp")

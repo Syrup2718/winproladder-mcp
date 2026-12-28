@@ -44,7 +44,8 @@ def test_public_release_gate_rejects_private_project_and_binary_paths():
         assert re.search(pattern.group(1), path) is None, path
 
 
-def test_release_verifier_delivers_all_recipes_and_replays_decoded_files(tmp_path):
+def test_release_verifier_delivers_all_recipes_and_replays_decoded_files(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("release-acceptance")
     (tmp_path / ".winproladder-policy.json").write_text(
         '{"forbid_m_to_m":true,"allow_function_m_to_m":true}'
     )
@@ -61,6 +62,7 @@ def test_release_verifier_delivers_all_recipes_and_replays_decoded_files(tmp_pat
     assert len(manifests) == 1
     manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
     assert manifest["status"] == "passed"
+    assert manifest["version"] == __version__
     cases = manifest["cases"]
     assert len(cases) == 17
     kinds = {

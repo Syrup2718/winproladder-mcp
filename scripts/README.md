@@ -11,7 +11,8 @@ Python 腳本在專案根目錄以 `uv run python scripts/<名稱>.py` 執行；
 | [validate.py](validate.py) | 統一執行格式、lint、型別、測試、coverage、MCP 與 workspace 驗證並保留 redacted logs |
 | [audit_workspace.py](audit_workspace.py) | 盤點檔案、文件連結、JSON／Python 語法及 LDR CRC，輸出報告 |
 | [verify_release.py](verify_release.py) | 真實 MCP 生成、下載與驗收；root 必須先建立並放入政策，命令見開發指南；名稱不表示會打包 |
-| [check_public_release.ps1](check_public_release.ps1) | 僅供隔離公開 checkout 使用的敏感內容、歷史與完整測試發布閘門；不會自行 push |
+| [prepare_release.py](prepare_release.py) | 同步版號、產生發布說明及同步定稿日期 |
+| [check_public_release.ps1](check_public_release.ps1) | 隔離公開 checkout 的內容、歷史與完整測試閘門，自動彙整同次發布驗收證據 |
 | [generate_control_examples.py](generate_control_examples.py) | 控制配方範例產檔 |
 | [generate_design_examples.py](generate_design_examples.py) | 自訂 IR 範例產檔 |
 | [smoke_mcp.py](smoke_mcp.py) | 本機 MCP 設定診斷 |

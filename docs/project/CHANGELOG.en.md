@@ -17,8 +17,6 @@ export is not mistaken for verification of every generated variant.
 
 - **Native FBs-20MC LDR exports**: Read records with length-prefixed CP950 network comments, verify their CRCs, and retain the original bytes. This export variant stays read-only.
 
-See the [draft 1.3.4 release notes](RELEASE_NOTES_1.3.4.md) for upgrade steps and candidate validation.
-
 ## 1.3.3 — 2026-12-24
 
 ### Added

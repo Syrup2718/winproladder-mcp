@@ -29,6 +29,7 @@ if (($LASTEXITCODE -notin 0, 1) -or $publicWorktree -ne "true") {
 }
 
 $status = @(Invoke-Git status --porcelain=v1)
+$commit = (Invoke-Git rev-parse HEAD).Trim()
 if ($status.Count -gt 0 -and -not $AllowDirty) {
     throw "The public release worktree is dirty. Commit or intentionally remove its changes first."
 }
@@ -88,19 +89,23 @@ if ($unexpectedHits.Count -gt 0) {
     throw "Potential sensitive content found:`n$($unexpectedHits -join "`n")"
 }
 
+$validationArgs = @("scripts/validate.py", "--full")
+if (-not $AllowDirty) {
+    $validationArgs += @("--release-commit", $commit)
+}
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-    & uv run python scripts/validate.py --full
+    & uv run --locked python @validationArgs
 } elseif (Test-Path -LiteralPath ".venv/Scripts/python.exe") {
-    & .venv/Scripts/python.exe scripts/validate.py --full
+    & .venv/Scripts/python.exe @validationArgs
 } else {
-    & python scripts/validate.py --full
+    & python @validationArgs
 }
 if ($LASTEXITCODE -ne 0) {
     throw "Full validation failed."
 }
 
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-    $commonCount = & uv run python -c "from winproladder_mcp.common_functions import COMMON_FUN_EVIDENCE; print(len(COMMON_FUN_EVIDENCE))"
+    $commonCount = & uv run --locked python -c "from winproladder_mcp.common_functions import COMMON_FUN_EVIDENCE; print(len(COMMON_FUN_EVIDENCE))"
 } elseif (Test-Path -LiteralPath ".venv/Scripts/python.exe") {
     $commonCount = & .venv/Scripts/python.exe -c "from winproladder_mcp.common_functions import COMMON_FUN_EVIDENCE; print(len(COMMON_FUN_EVIDENCE))"
 } else {
@@ -109,11 +114,14 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
 if ($LASTEXITCODE -ne 0 -or $commonCount -ne "131") {
     throw "Expected 131 Common FUN evidence keys; got '$commonCount'."
 }
-Write-Output "131 Common FUN evidence keys; MCP self-check confirmed 29 tools."
+Write-Output "131 Common FUN evidence keys confirmed."
 
 if ($AllowDirty) {
     Write-Output "DEVELOPMENT GATE PASSED; NOT READY TO PUBLISH WHILE DIRTY."
 } else {
+    if ((Invoke-Git rev-parse HEAD).Trim() -ne $commit -or @(Invoke-Git status --porcelain=v1).Count -gt 0) {
+        throw "The public worktree changed during validation; run the gate again."
+    }
     Write-Output "PUBLIC RELEASE GATE PASSED."
     Write-Output "After human review, publish only from this checkout with:"
     Write-Output "  git push origin HEAD:refs/heads/main"

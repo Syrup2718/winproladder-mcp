@@ -612,6 +612,8 @@ async def verify_release(root: Path) -> Path:
         async with stdio_client(parameters) as (read, write), ClientSession(read, write) as session:
             initialized = await session.initialize()
             manifest["server"] = initialized.serverInfo.model_dump(mode="json")
+            capabilities = result_json(await session.call_tool("get_capabilities", {}))
+            manifest["version"] = capabilities["version"]
             manifest["tools"] = [tool.name for tool in (await session.list_tools()).tools]
             require(
                 "get_ldr_artifact" in manifest["tools"], "MCP artifact delivery tool is missing"

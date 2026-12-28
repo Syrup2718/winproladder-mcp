@@ -5,14 +5,12 @@
 [v1.3.3 發布說明](RELEASE_NOTES_1.3.3.md)。
 本流程不建立 wheel、sdist 或安裝程式；需要時須另外明確安排。
 
-[v1.3.4 發布說明草稿](RELEASE_NOTES_1.3.4.md)記錄本機候選版的驗證狀態。
-
 ## 發布說明規格
 
 - **標題**：GitHub 的 `Release title` 只填版本號 `X.Y.Z`（例如 `1.3.3`），tag 使用 `vX.Y.Z`。
   不在標題加入專案名稱、功能摘要或其他前後綴；notes 本文的完整專案名稱不受影響。
 - **檔案**：每版以 `docs/project/RELEASE_NOTES_X.Y.Z.md` 作為發布文字的唯一來源。
-  複製範本並填完所有 `{{...}}`；GitHub Release body 直接使用該檔全文，勿在發布時另寫摘要或拼接第二份內容。
+  以腳本從範本產生並填完所有 `{{...}}`；GitHub Release body 直接使用該檔全文。
 - **開頭資訊**：依序列出實際 UTC 發布日期、tag、程式／版本提交的完整 commit 連結與前版比較連結。
   草稿日期可暫留佔位；正式發布前必須填入實際日期，不以開發或測試日期替代。
   `Code commit` 記錄最後的程式或版本提交；tag 若另含其後的發布文件／徽章更新，須在驗證
@@ -63,8 +61,16 @@
 ## 1. 整理與審核
 
 確認 `git status --short`、`git diff --check` 與全部差異，保留現有工作。
-版本須在 `pyproject.toml`、`src/winproladder_mcp/__init__.py` 及 `uv.lock` 一致。
-同步中英文首頁、功能總覽、CHANGELOG、發布說明、工具數與能力限制。
+`pyproject.toml` 是唯一手動維護的版本來源。下列命令只填一次目標版號，
+腳本會更新該欄位並執行 `uv lock`。MCP 從安裝套件的 metadata 取得版本，
+三語首頁的版本徽章則直接讀 GitHub Latest Release。
+
+```powershell
+uv run --no-project python scripts/prepare_release.py version 1.3.4
+```
+
+將使用者可見的變更整理到中英文 CHANGELOG 的 `Unreleased`，發布說明直接引用這兩段。
+功能總覽和 API 文件只更新實際變更的內容。
 工具數、支援範圍及驗證紀錄依本版實際結果填寫，勿將部分回讀或顯示成功擴大為實機驗證。
 
 私人 PDW、LDR、SPF、TAB、截圖、原生匯出與私人研究腳本必須留在 Git 外；公開測試使用合成資料。
@@ -72,28 +78,28 @@
 遵守 [公開發布安全](../release-security.md)：發布須從隔離公開 checkout 進行，
 只移植已審核的檔案，不合併私人 Git 歷史或複製 `.git`。
 
-## 2. 必要檢查
-
-```powershell
-uv sync --locked
-uv run python scripts/validate.py --full
-New-Item -ItemType Directory -Force -Path tmp | Out-Null
-New-Item -ItemType Directory -Path tmp/release-check-new -ErrorAction Stop
-Copy-Item -LiteralPath .winproladder-policy.json -Destination tmp/release-check-new/.winproladder-policy.json
-uv run python scripts/verify_release.py --root tmp/release-check-new
-```
-
-完整驗證涵蓋 Ruff format/lint、strict mypy、測試、90% coverage、實際 stdio MCP
-self-check 與 workspace audit。另檢查發布 manifest 的狀態及逐案例產物與回讀結果。
-上述 `tmp/release-check-new` 必須是新的空目錄；驗證器不會替呼叫者建立 root，也不會
-自動複製工作區政策。已有產物時請換一個新名稱。
-日誌與產物留在 Git 外或被忽略的本機目錄。
+## 2. 驗證與發布說明
 
 對乾淨、已標記的公開 checkout 執行：
 
 ```powershell
 pwsh -File scripts/check_public_release.ps1
 ```
+
+閘門執行一次 Ruff format/lint、strict mypy、測試、90% coverage、stdio MCP
+self-check 與 workspace audit。它直接收集該次 pytest 執行的發布驗收 manifest，
+無須另跑 `validate.py` 或 `verify_release.py`。終端顯示各步結果和摘要，
+完整日誌及 `release-evidence.json` 留在同次 `tmp/validation/<run-id>/`。
+
+以通過的驗證摘要產生發布說明。預設用目前 HEAD 作為程式提交；若已新增文件提交，
+用 `--code-ref` 指向原程式提交，並提供同提交的摘要：
+
+```powershell
+uv run --no-project python scripts/prepare_release.py notes --evidence tmp/validation/<run-id>/release-evidence.json
+```
+
+草稿會自動填版本、前版、提交、變更條目與本機數據，並保留需人工填寫的內容。
+每版草稿只建立一次。日後編修原檔，填入跨平台 CI、相容性、適用範圍與實際驗證限制。
 
 不得使用 `-AllowDirty` 作為發布結果，不得略過或降低任何檢查。
 遠端跨平台 CI 亦須通過；本機 Windows 檢查不能替代 Linux/macOS CI。
@@ -116,6 +122,8 @@ GUI 開啟、GUI 另存回讀、離線模擬、GUI 編譯與實體 PLC 驗證須
 確認 main 乾淨、發布閘門與 CI 成功，且同名標籤不存在，再建立指向已驗證 main 的
 `vX.Y.Z` 標籤及 GitHub Release。不得移動或覆寫既有標籤。
 
+- 填完草稿後，使用 `uv run --no-project python scripts/prepare_release.py finalize --date YYYY-MM-DD`
+  寫入當日 UTC 日期，並將中英文 `Unreleased` 同步移入版本段落。複核再提交文件。
 - 發布前依上述規格逐項複核，確認 notes 無佔位文字、失效連結、過期「發布準備」或未確認的成功宣稱。
 - GitHub Release body 使用本版 release notes 全文，原始碼封存不含私人範本與驗證證據。
 - 發布後重新讀取 GitHub Release，核對 body 與 notes 一致、tag 指向預期 commit、日期及附件正確。
