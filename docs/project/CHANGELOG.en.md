@@ -13,6 +13,10 @@ export is not mistaken for verification of every generated variant.
 - **PDW section inspection**: Optional `section_exports` in `inspect_pdw` verifies network boundaries against matching native LDR exports and identifies supported instructions after opaque networks.
 - **Subprogram call inspection**: Verify native RTC weekday calls and the sampled unconditional call to label `8`. The report distinguishes verified call targets from generator support for the label directory.
 
+### Changed
+
+- **Release workflow**: One source defines the version. The release gate summarizes a single test run, and release notes can reuse bilingual changelogs and recorded acceptance results.
+
 ### Fixed
 
 - **Native FBs-20MC LDR exports**: Read records with length-prefixed CP950 network comments, verify their CRCs, and retain the original bytes. This export variant stays read-only.

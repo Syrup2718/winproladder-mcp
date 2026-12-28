@@ -2,7 +2,7 @@
 
 - Release date: 待正式發布 / Pending (UTC)
 - Tag: [`v1.3.4`](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.4)
-- Code commit: [`b8a1f53`](https://github.com/Syrup2718/winproladder-mcp/commit/b8a1f539a650da5b9a5e1d25bb35d25ada27f5fa)
+- Code commit: [`29d2559`](https://github.com/Syrup2718/winproladder-mcp/commit/29d25595df9f0ac05785c6d23d728df2b6dbe414)
 - Compare: [v1.3.3 → v1.3.4](https://github.com/Syrup2718/winproladder-mcp/compare/v1.3.3...v1.3.4)
 
 ## 繁體中文
@@ -15,6 +15,10 @@
 
 - **`inspect_pdw`**：新增選用參數 `section_exports`，以同工作區的相符 LDR 檔核對網路邊界，在未知網路後繼續辨識已支援的指令。
 - **副程式呼叫檢查**：核對原生 RTC 週碼 CALL 與取樣的無條件標籤 `8` CALL，並分別回報呼叫目標是否驗證及標籤目錄是否支援生成。
+
+#### 變更 / Changed
+
+- **發布流程**：版號由單一來源管理，發布閘門在同一輪測試產生摘要，並可用中英文變更紀錄與驗收結果建立發布說明。
 
 #### 修正 / Fixed
 
@@ -34,7 +38,7 @@
 ### 驗證結果
 
 - **跨平台 CI**：本候選提交尚未送出，Windows／Linux／macOS 遠端 CI 待執行。
-- **公開發布閘門**：Windows 隔離公開 checkout 通過格式、lint、strict mypy、workspace audit 與 stdio 自檢。**1,618 項測試通過、13 項跳過，覆蓋率 91.22%，29 個 MCP 工具**。程式提交為 `b8a1f53`，其後的提交僅更新文件。
+- **公開發布閘門**：Windows 隔離公開 checkout 通過格式、lint、strict mypy、workspace audit 與 stdio 自檢。**1,618 項測試通過、13 項跳過，覆蓋率 91.22%，29 個 MCP 工具**。程式提交為 `29d2559`，其後的提交僅更新文件。
 - **發布驗收**：本機 manifest 通過，**17 個案例、5 項拒絕檢查**與 **29 個工具**均已核對。
 
 ## English
@@ -47,6 +51,10 @@ This release extends native FBs-20MC LDR inspection and lets matching section ex
 
 - **`inspect_pdw`**: The optional `section_exports` parameter checks network boundaries against matching LDR files in the same workspace and identifies supported instructions after opaque networks.
 - **Subprogram call inspection**: Verify native RTC weekday calls and the sampled unconditional call to label `8`. The report distinguishes verified call targets from generator support for the label directory.
+
+#### Changed
+
+- **Release workflow**: One source defines the version. The release gate summarizes a single test run, and release notes can reuse bilingual changelogs and recorded acceptance results.
 
 #### Fixed
 
@@ -66,7 +74,7 @@ This release extends native FBs-20MC LDR inspection and lets matching section ex
 ### Validation
 
 - **Cross-platform CI**: The candidate commit has not been pushed. Remote Windows/Linux/macOS CI is pending.
-- **Public release gate**: The isolated Windows checkout passed formatting, lint, strict mypy, workspace audit and the stdio self-check. **1,618 tests passed, 13 skipped, 91.22% coverage, and 29 MCP tools**. The code commit is `b8a1f53`; subsequent commits update documentation only.
+- **Public release gate**: The isolated Windows checkout passed formatting, lint, strict mypy, workspace audit and the stdio self-check. **1,618 tests passed, 13 skipped, 91.22% coverage, and 29 MCP tools**. The code commit is `29d2559`; subsequent commits update documentation only.
 - **Release acceptance**: The local manifest passed with **17 cases**, **5 rejection checks** and **29 tools**.
 
 ## 下載與連結 / Downloads and links
