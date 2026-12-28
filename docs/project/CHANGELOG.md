@@ -7,6 +7,8 @@
 
 ## Unreleased
 
+## 1.3.4 — 2026-12-28
+
 ### 新增 / Added
 
 - **PDW 分區核對**：`inspect_pdw` 新增選用的 `section_exports`，以相符的原生 LDR 匯出核對網路邊界，並辨識未知網路後方的已支援指令。

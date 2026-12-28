@@ -1,6 +1,6 @@
 # WinProLadder MCP v1.3.4
 
-- Release date: 待正式發布 / Pending (UTC)
+- Release date: 2026-12-28 (UTC)
 - Tag: [`v1.3.4`](https://github.com/Syrup2718/winproladder-mcp/releases/tag/v1.3.4)
 - Code commit: [`29d2559`](https://github.com/Syrup2718/winproladder-mcp/commit/29d25595df9f0ac05785c6d23d728df2b6dbe414)
 - Compare: [v1.3.3 → v1.3.4](https://github.com/Syrup2718/winproladder-mcp/compare/v1.3.3...v1.3.4)
@@ -37,8 +37,8 @@
 
 ### 驗證結果
 
-- **跨平台 CI**：本候選提交尚未送出，Windows／Linux／macOS 遠端 CI 待執行。
-- **公開發布閘門**：Windows 隔離公開 checkout 通過格式、lint、strict mypy、workspace audit 與 stdio 自檢。**1,618 項測試通過、13 項跳過，覆蓋率 91.22%，29 個 MCP 工具**。程式提交為 `29d2559`，其後的提交僅更新文件。
+- **跨平台 CI**：[Windows、macOS 與 Linux 全數通過](https://github.com/Syrup2718/winproladder-mcp/actions/runs/52249716330)，驗證提交為 [`3d516ee`](https://github.com/Syrup2718/winproladder-mcp/commit/3d516ee9f14813925142181629182b515d512024)。從該提交到發布標籤僅更新發布文件與 README 徽章。
+- **公開發布閘門**：Windows 隔離公開 checkout 通過格式、lint、strict mypy、workspace audit 與 stdio 自檢。**1,618 項測試通過、13 項跳過，覆蓋率 91.22%，29 個 MCP 工具**。本機閘門驗證提交為 [`3d516ee`](https://github.com/Syrup2718/winproladder-mcp/commit/3d516ee9f14813925142181629182b515d512024)。程式提交為 `29d2559`，其後至發布標籤僅更新文件。
 - **發布驗收**：本機 manifest 通過，**17 個案例、5 項拒絕檢查**與 **29 個工具**均已核對。
 
 ## English
@@ -73,8 +73,8 @@ This release extends native FBs-20MC LDR inspection and lets matching section ex
 
 ### Validation
 
-- **Cross-platform CI**: The candidate commit has not been pushed. Remote Windows/Linux/macOS CI is pending.
-- **Public release gate**: The isolated Windows checkout passed formatting, lint, strict mypy, workspace audit and the stdio self-check. **1,618 tests passed, 13 skipped, 91.22% coverage, and 29 MCP tools**. The code commit is `29d2559`; subsequent commits update documentation only.
+- **Cross-platform CI**: [Windows, macOS, and Linux all passed](https://github.com/Syrup2718/winproladder-mcp/actions/runs/52249716330) on [`3d516ee`](https://github.com/Syrup2718/winproladder-mcp/commit/3d516ee9f14813925142181629182b515d512024). Only release documents and README badges changed between that commit and the release tag.
+- **Public release gate**: The isolated Windows checkout passed formatting, lint, strict mypy, workspace audit and the stdio self-check. **1,618 tests passed, 13 skipped, 91.22% coverage, and 29 MCP tools**. The local gate verified [`3d516ee`](https://github.com/Syrup2718/winproladder-mcp/commit/3d516ee9f14813925142181629182b515d512024). The code commit is `29d2559`. Subsequent commits through the release tag update documentation only.
 - **Release acceptance**: The local manifest passed with **17 cases**, **5 rejection checks** and **29 tools**.
 
 ## 下載與連結 / Downloads and links

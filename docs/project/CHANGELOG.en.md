@@ -8,6 +8,8 @@ export is not mistaken for verification of every generated variant.
 
 ## Unreleased
 
+## 1.3.4 — 2026-12-28
+
 ### Added
 
 - **PDW section inspection**: Optional `section_exports` in `inspect_pdw` verifies network boundaries against matching native LDR exports and identifies supported instructions after opaque networks.
