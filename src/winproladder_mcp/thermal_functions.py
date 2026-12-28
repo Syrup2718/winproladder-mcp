@@ -10,6 +10,8 @@ if TYPE_CHECKING:
     from .ir import AccumulativeTimer, Network, SampleCall, TemperatureControl
 
 CALL_ANCHOR = bytes.fromhex("4fe8f78d672e188000000000")
+PDW_CALL_PREFIX = bytes.fromhex("4fe8f78d")
+PDW_CALL_TARGET_8 = bytes.fromhex("1c0000000000")
 TIMER_CODES = {
     unit: int.from_bytes(sample_backed_opcode("accumulative_timer", f"unit_{unit}_ms"), "big")
     for unit in (10, 100, 1000)
@@ -21,7 +23,10 @@ def compile_thermal(action: "AccumulativeTimer | TemperatureControl | SampleCall
     from .ir import AccumulativeTimer, SampleCall, compile_coils
 
     if isinstance(action, SampleCall):
-        return CALL_ANCHOR if action.target == "1" else bytes.fromhex("4fe8f78da7fe1c0000000000")
+        if action.target == "1":
+            return CALL_ANCHOR
+        slot = 0xA7FE if action.relocation is None else action.relocation
+        return PDW_CALL_PREFIX + slot.to_bytes(2, "big") + PDW_CALL_TARGET_8
     if isinstance(action, AccumulativeTimer):
         raw = compile_expression(parse_expression(action.timing))
         raw += compile_expression(parse_expression(action.enable), nested=True)
@@ -51,8 +56,14 @@ def decode_thermal(payload: bytes) -> "Network | None":
         decode_two_inputs,
     )
 
-    if payload == bytes.fromhex("4fe8f78da7fe1c0000000000"):
-        return Network(action=SampleCall(type="call", target="8"))
+    if len(payload) == 12 and payload[:4] == PDW_CALL_PREFIX and payload[6:] == PDW_CALL_TARGET_8:
+        slot = int.from_bytes(payload[4:6], "big")
+        if 0xA000 <= slot <= 0xA7FE and slot % 2 == 0:
+            return Network(
+                action=SampleCall(
+                    type="call", target="8", relocation=None if slot == 0xA7FE else slot
+                )
+            )
     if payload == CALL_ANCHOR:
         return Network(action=SampleCall(type="call"))
     for i in range(2, len(payload), 2):

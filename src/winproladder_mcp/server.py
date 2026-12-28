@@ -792,18 +792,15 @@ def build_server(
     def inspect_pdw(
         path: Annotated[
             str,
-            Field(
-                description="Existing .pdw path that must resolve inside the configured workspace."
-            ),
+            Field(description="Workspace .pdw path."),
         ],
+        section_exports: Annotated[
+            dict[str, str] | None,
+            Field(description="Unit names mapped to workspace .ldr paths."),
+        ] = None,
     ) -> dict[str, Any]:
-        """Inspect the structure and metadata of one existing workspace PDW project.
-
-        Reports CPU, modules, sections, Chinese comments and known checksums. Tail records include
-        file offsets, sizes, checksum status and payload SHA-256. Use get_pdw_artifact for generated
-        bytes. FUNC199 stays opaque; invalid layouts return errors. No writes or PLC connection.
-        """
-        return service.inspect_pdw(path)
+        """Inspect PDW with LDR boundaries. FUNC199 stays opaque. See get_pdw_artifact."""
+        return service.inspect_pdw(path, section_exports)
 
     @mcp.tool(annotations=write)
     @tool_description

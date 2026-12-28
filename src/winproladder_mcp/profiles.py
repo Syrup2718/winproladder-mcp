@@ -67,3 +67,14 @@ def default_header(profile: str = "FBs-20MC") -> bytes:
 
 def header_profile(header: bytes) -> HeaderProfile | None:
     return _PROFILES.get(header)
+
+
+def inspection_header_profile(header: bytes) -> HeaderProfile | None:
+    """Recognize a sampled FBs-20MC export variant without enabling writes."""
+    profile = header_profile(header)
+    if profile is not None:
+        return profile
+    sampled = bytearray(_HEADERS["FBs-20MC"])
+    sampled[177] = 0x48
+    sampled[192] = 0x4A
+    return "FBs-20MC" if header == sampled else None

@@ -1038,6 +1038,70 @@ def known_label_directory(project: Project) -> bool:
     )
 
 
+def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
+    """Inspect RTC-guarded calls and the sampled unconditional call to label 8."""
+    plain, secondary = project.plain, project.secondary
+    if plain[0x110:0x114] != bytes.fromhex("00a0ffa7"):
+        return None
+    bottom = int.from_bytes(plain[0x114:0x116], "little") - 0xA000
+    pointer = int.from_bytes(plain[0x11E:0x120], "little") - 0xA000
+    if bottom % 2 or not 0 <= bottom < 0x800 <= pointer <= 0x5FFE:
+        return None
+    if secondary[:bottom] != b"\xff" * bottom or secondary[0x800:pointer] != b"\xff" * (
+        pointer - 0x800
+    ):
+        return None
+    main_end = int.from_bytes(plain[0x10C:0x10E], "little")
+    full_end = 0x200 + len(project.program)
+    targets = {
+        0xA000 + pos: target
+        for pos in range(bottom, 0x800, 2)
+        if (target := int.from_bytes(secondary[pos : pos + 2], "little")) not in {0, 65535}
+    }
+    if not targets or any(
+        target % 2 or not main_end <= target <= full_end - 8 or plain[target] != 0xEF
+        for target in targets.values()
+    ):
+        return None
+
+    matched: dict[int, dict[str, Any]] = {}
+    for address in range(0x200, main_end - 11, 2):
+        call = plain[address : min(address + 20, main_end)]
+        if call[:4] == bytes.fromhex("4fe8f78d") and call[6:12] == bytes.fromhex("1c0000000000"):
+            day = None
+            slot = int.from_bytes(call[4:6], "big")
+            packed = call[6:12]
+        elif (
+            len(call) == 20
+            and call[:6] == bytes.fromhex("4fe3f67f0021")
+            and call[10:12] == b"\xf7\x8d"
+        ):
+            day = int.from_bytes(call[8:10], "big")
+            if call[6:8] != b"\x03\x4c" or day > 6:
+                return None
+            slot = int.from_bytes(call[12:14], "big")
+            packed = call[14:]
+        else:
+            continue
+        if slot not in targets or slot in matched:
+            return None
+        target = targets[slot]
+        try:
+            symbol = label_symbol(packed)
+            if symbol != label_symbol(plain[target : target + 8]):
+                return None
+        except ValueError:
+            return None
+        matched[slot] = {
+            "slot": slot,
+            "address": target,
+            "symbol": symbol,
+            "call_address": address,
+            **({"weekday_code": day} if day is not None else {"call_type": "unconditional"}),
+        }
+    return [matched[slot] for slot in sorted(matched)] if matched.keys() == targets.keys() else None
+
+
 def build(
     template: bytes,
     payloads: list[bytes],

@@ -1557,10 +1557,19 @@ class ProgramControl(Model):
 
 
 class SampleCall(Model):
-    """Forensic anchor only: unresolved relocation bytes, generation rejected."""
+    """Sampled CALL with a bounded PDW slot. Generic generation remains rejected."""
 
     type: Literal["call"]
     target: Literal["1", "8"] = "1"
+    relocation: Annotated[int, Field(strict=True, ge=0xA000, le=0xA7FE, multiple_of=2)] | None = (
+        None
+    )
+
+    @model_validator(mode="after")
+    def check_relocation(self) -> "SampleCall":
+        if self.relocation is not None and self.target != "8":
+            raise ValueError("Explicit CALL slots are supported only for the sampled target 8")
+        return self
 
 
 class SampleFlow(Model):

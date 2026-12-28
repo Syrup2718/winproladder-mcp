@@ -6,7 +6,7 @@ import pytest
 from winproladder_mcp.crc import crc16
 from winproladder_mcp.ir import HeaderProfile
 from winproladder_mcp.ldr import FOOTER, Document, LdrError, Record, parse
-from winproladder_mcp.service import default_header, header_profile
+from winproladder_mcp.service import Service, default_header, header_profile
 
 
 def synthetic_document() -> bytes:
@@ -33,6 +33,30 @@ def test_unknown_payload_and_trailer_roundtrip() -> None:
     parsed = parse(data, strict_crc=False)
     assert parsed.encode() == data
     assert not parsed.editable
+
+
+def test_annotated_native_export_is_readable_and_stays_read_only(tmp_path) -> None:
+    payload = bytes.fromhex("4000c100")
+    comment = "測試".encode("cp950") + b"\0"
+    trailer = len(comment).to_bytes(2, "little") + comment
+    body = len(payload).to_bytes(2, "little") + payload + trailer
+    record = Record(payload, trailer, crc16(body))
+    header = bytearray(default_header())
+    header[177], header[192] = 0x48, 0x4A
+    data = Document(bytes(header), (record,), FOOTER).encode()
+    path = tmp_path / "annotated.ldr"
+    path.write_bytes(data)
+
+    service = Service(tmp_path)
+    result = service.read(path.name)
+    assert not result["editable"]
+    assert result["networks"][0]["comment"] == "測試"
+    assert result["networks"][0]["status"] == "decoded_supported"
+    assert parse(data).encode() == data
+    broken = bytearray(data)
+    broken[266] += 1
+    with pytest.raises(LdrError, match="comment framing"):
+        parse(bytes(broken))
 
 
 def test_unknown_tail_not_scanned() -> None:

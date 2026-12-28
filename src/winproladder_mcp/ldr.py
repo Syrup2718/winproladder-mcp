@@ -28,14 +28,24 @@ class Record:
     def crc_valid(self) -> bool:
         return crc16(self.body) == self.crc
 
+    @property
+    def comment(self) -> str | None:
+        if len(self.trailer) <= 3 or not self.trailer.endswith(b"\0"):
+            return None
+        size = int.from_bytes(self.trailer[:2], "little")
+        if size != len(self.trailer) - 2 or b"\0" in self.trailer[2:-1]:
+            return None
+        try:
+            return self.trailer[2:-1].decode("cp950")
+        except UnicodeDecodeError:
+            return None
+
     def encode(self) -> bytes:
-        if len(self.trailer) != 3 or len(self.payload) > 65530:
+        length = len(self.payload) + len(self.trailer) + 2
+        if length > 65535 or (len(self.trailer) != 3 and self.comment is None):
             raise LdrError("Record exceeds supported framing")
         return (
-            b"\x12\x10"
-            + (len(self.payload) + 5).to_bytes(2, "little")
-            + self.body
-            + self.crc.to_bytes(2, "little")
+            b"\x12\x10" + length.to_bytes(2, "little") + self.body + self.crc.to_bytes(2, "little")
         )
 
     @classmethod
@@ -86,14 +96,17 @@ def parse(data: bytes, *, strict_crc: bool = True) -> Document:
         length = int.from_bytes(data[offset + 2 : offset + 4], "little")
         size = int.from_bytes(data[offset + 4 : offset + 6], "little")
         end = offset + length + 6
-        if length != size + 5 or end > len(data):
+        if length < size + 5 or end > len(data):
             raise LdrError(f"Invalid record lengths at 0x{offset:X}")
+        payload_end = offset + 6 + size
         record = Record(
-            data[offset + 6 : end - 5],
-            data[end - 5 : end - 2],
+            data[offset + 6 : payload_end],
+            data[payload_end : end - 2],
             int.from_bytes(data[end - 2 : end], "little"),
             offset,
         )
+        if length != size + 5 and record.comment is None:
+            raise LdrError(f"Invalid record comment framing at 0x{offset:X}")
         if strict_crc and not record.crc_valid:
             raise LdrError(f"CRC mismatch at 0x{end - 2:X} (record 0x{offset:X})")
         records.append(record)

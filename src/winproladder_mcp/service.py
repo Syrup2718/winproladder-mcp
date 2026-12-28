@@ -40,6 +40,7 @@ from .pdw_project import build as build_pdw_project
 from .pdw_project import parse as parse_pdw_project
 from .profiles import default_header as default_header
 from .profiles import header_profile as header_profile
+from .profiles import inspection_header_profile
 from .register_tables import RegisterTableSpec
 from .runtime import execution_order
 from .spf import parse_spf, render_spf
@@ -84,8 +85,23 @@ class Service:
         with target.open("rb") as stream:
             return stream.read(MAX_SIZE + 1)
 
-    def inspect_pdw(self, path: str) -> dict[str, Any]:
+    def inspect_pdw(
+        self, path: str, section_exports: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         project = parse_pdw_project(self.load_pdw(path), inspection=True)
+        exports: dict[str, list[bytes]] = {}
+        for unit, export_path in (section_exports or {}).items():
+            document = self.load(export_path)
+            if (
+                document.tail != FOOTER
+                or inspection_header_profile(document.header) != MODEL_PROFILES[project.model]
+                or any(r.trailer != b"\x01\x00\x00" and r.comment is None for r in document.records)
+            ):
+                raise ValueError(f"Unsupported section export for {unit}")
+            payloads = [record.payload for record in reversed(document.records)]
+            if sum(map(len, payloads)) > len(project.program):
+                raise ValueError(f"Section export exceeds PDW program size for {unit}")
+            exports[unit] = payloads
         try:
             rungs = [
                 r.model_dump() for r in parse_pdw(rename_project(project.raw, "Project0")).rungs
@@ -94,7 +110,7 @@ class Service:
             rungs = None
         return {
             **project.describe(),
-            "instruction_report": inspect_instructions(project, load_policy(self.root)),
+            "instruction_report": inspect_instructions(project, load_policy(self.root), exports),
             "rungs": rungs,
             "size": len(project.raw),
             "sha256": hashlib.sha256(project.raw).hexdigest(),
@@ -545,11 +561,12 @@ class Service:
                     "network_index": len(document.records) - 1 - i if known_order else None,
                     "offset": r.offset,
                     "payload_length": len(r.payload),
-                    "record_length": len(r.payload) + 5,
+                    "record_length": len(r.body) + 2,
                     "payload_hex": r.payload.hex(" "),
                     "trailer_hex": r.trailer.hex(" "),
                     "crc": r.crc,
                     "crc_valid": r.crc_valid,
+                    **({"comment": r.comment} if r.comment is not None else {}),
                 }
                 for i, r in enumerate(document.records)
             ],
@@ -562,10 +579,13 @@ class Service:
                 "Unknown framing: use inspect_ldr/export_ldr; network order cannot be assigned"
             )
         networks = []
+        profile = inspection_header_profile(document.header)
         for index, record in enumerate(reversed(document.records)):
+            comment = record.comment
             decoded = (
                 decode_network(record.payload)
-                if record.trailer == b"\x01\x00\x00" and header_profile(document.header) is not None
+                if profile is not None
+                and (record.trailer == b"\x01\x00\x00" or comment is not None)
                 else None
             )
             networks.append(
@@ -578,6 +598,7 @@ class Service:
                     if decoded
                     else "Opaque: unsupported instruction or framing",
                     "raw_payload_hex": record.payload.hex(" "),
+                    **({"comment": comment} if comment is not None else {}),
                 }
             )
         return {
@@ -592,7 +613,7 @@ class Service:
                 ]
             ),
             "ladder": {
-                "profile": header_profile(document.header),
+                "profile": profile,
                 "networks": [item["logic"] for item in networks],
             }
             if networks and all(item["logic"] is not None for item in networks)
