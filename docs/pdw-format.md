@@ -188,10 +188,19 @@ to verify original network boundaries. For example, pass these tool arguments:
 The MCP validates the LDR header and record CRCs, then compares each network with the PDW.
 The native RTC-guarded CALL layout permits differences
 in the export's slot word only when the PDW slot and packed target symbol have been verified.
-Known instructions after an opaque network can then be reported individually. Matching a section
-export or verifying these native call targets does not enable program rewrites.
+Known instructions after an opaque network can then be reported individually.
 Inspection likewise checks the sampled unconditional CALL to label `8` when its explicit PDW
-slot resolves to that label. This form does not enable generic CALL generation.
+slot resolves to that label. Typed table CALLs are checked in either program region.
+
+`patch_pdw_section` edits a consecutive range of typed main networks identified by a matching LDR.
+The replacement must fit the original span; unused words become empty networks. The tool does
+not move existing units, program addresses or CALL targets. It can append new labelled routines
+and bind their table CALLs to unused directory slots. New routines must be reachable, acyclic and
+end in RETURN. It rejects selected opaque networks and original native CALLs, unknown records,
+ambiguous label directories and edits that do not round-trip. Source and emitted edits pass the
+workspace policy, writer and I/O checks. Existing program bytes outside the edit and preserved
+configuration records are checked independently of the new program. The tool does not simulate
+the original project or verify WinProLadder import or PLC behavior.
 
 R/D annotations use PDW IDs `0x4000 + R index` and `0x3000 + D index`, separate from
 instruction register encoding. Supported annotation ranges are R0..8071 and D0..4095; this is

@@ -55,38 +55,22 @@ def _omit_redundant_schema_titles(schema: dict[str, Any]) -> None:
 
 
 class ArtifactDescriptor(BaseModel):
-    """Artifact download metadata."""
-
     model_config = ConfigDict(json_schema_extra=_omit_redundant_schema_titles)
-    uri: str = Field(description="MCP resource URI.")
-    name: str = Field(description="Artifact filename.")
-    mime_type: str = Field(description="Media type.")
-    size: int = Field(ge=0, description="Byte count.")
-    sha256: str = Field(description="SHA-256 of exact bytes.")
+    uri: str
+    name: str
+    mime_type: str
+    size: int = Field(ge=0)
+    sha256: str
 
 
 class ArtifactToolOutput(BaseModel):
-    """Artifact tool result."""
-
     model_config = ConfigDict(extra="allow", json_schema_extra=_omit_redundant_schema_titles)
 
-    response_mode: Literal["compact", "full"] = Field(description="Response mode.")
-    artifact: ArtifactDescriptor | None = Field(
-        default=None,
-        description="Download metadata; null on failure.",
-    )
-    error: dict[str, Any] | None = Field(
-        default=None,
-        description="Error code, message and written=false.",
-    )
-    warnings: list[Any] = Field(
-        default_factory=list,
-        description="Verification warnings.",
-    )
-    diagnosis: dict[str, Any] | None = Field(
-        default=None,
-        description="Optional LDR failure diagnosis.",
-    )
+    response_mode: Literal["compact", "full"]
+    artifact: ArtifactDescriptor | None = None
+    error: dict[str, Any] | None = None
+    warnings: list[Any] = Field(default_factory=list)
+    diagnosis: dict[str, Any] | None = None
 
 
 def build_server(
@@ -801,6 +785,51 @@ def build_server(
     ) -> dict[str, Any]:
         """Inspect PDW with LDR boundaries. FUNC199 stays opaque. See get_pdw_artifact."""
         return service.inspect_pdw(path, section_exports)
+
+    @mcp.tool(annotations=write)
+    @tool_description
+    @structured_artifact_errors
+    def patch_pdw_section(
+        output_name: Annotated[str, Field(description="New .pdw filename; never overwrites.")],
+        source_path: Annotated[str, Field(description="Original populated workspace PDW.")],
+        section: Annotated[str, Field(description="Exact name of the main PDW section.")],
+        section_export: Annotated[str, Field(description="Matching native workspace LDR export.")],
+        first: Annotated[int, Field(ge=0, description="First zero-based LDR network index.")],
+        count: Annotated[
+            int, Field(ge=1, description="Number of consecutive networks to replace.")
+        ],
+        replacement: Annotated[
+            list[dict[str, Any]],
+            Field(min_length=1, max_length=256, description="Replacement Ladder IR networks."),
+        ],
+        routines: Annotated[
+            list[list[dict[str, Any]]],
+            Field(max_length=16, description="Appended routines as LBL-to-RETURN IR networks."),
+        ],
+        io_contract: Annotated[IOContract, Field(description="Authorized physical X/Y I/O.")],
+    ) -> Annotated[CallToolResult, ArtifactToolOutput]:
+        """Edit a fixed-span typed main section and append LBL/RETURN routines.
+
+        LDR boundaries and original native CALLs must match. Existing addresses do not move.
+        New table_call instructions link only to appended routines. Opaque selected networks and
+        edits that exceed the original span are rejected before any artifact is written.
+        """
+        result = service.patch_pdw_section(
+            output_name,
+            source_path,
+            section,
+            section_export,
+            first,
+            count,
+            [Network.model_validate(network) for network in replacement],
+            [[Network.model_validate(network) for network in routine] for routine in routines],
+            io_contract,
+        )
+        return artifact_result(
+            result,
+            artifact_bytes(output_name, frozenset({".pdw"})),
+            description="Download the locally edited WinProLadder PDW project.",
+        )
 
     @mcp.tool(annotations=write)
     @tool_description

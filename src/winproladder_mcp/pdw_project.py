@@ -1039,7 +1039,7 @@ def known_label_directory(project: Project) -> bool:
 
 
 def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
-    """Inspect RTC-guarded calls and the sampled unconditional call to label 8."""
+    """Inspect native RTC calls, the sampled direct call, and typed table calls."""
     plain, secondary = project.plain, project.secondary
     if plain[0x110:0x114] != bytes.fromhex("00a0ffa7"):
         return None
@@ -1064,15 +1064,31 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
     ):
         return None
 
-    matched: dict[int, dict[str, Any]] = {}
-    for address in range(0x200, main_end - 11, 2):
-        call = plain[address : min(address + 20, main_end)]
-        if call[:4] == bytes.fromhex("4fe8f78d") and call[6:12] == bytes.fromhex("1c0000000000"):
+    matched: list[dict[str, Any]] = []
+    seen_slots: dict[int, str] = {}
+    for address in range(0x200, full_end - 11, 2):
+        boundary = main_end if address < main_end else full_end
+        call = plain[address : min(address + 20, boundary)]
+        call_type = "unconditional"
+        if len(call) == 20 and call[:4] == b"\x4f\xe2\xf4\xce" and call[10:12] == b"\xf7\x8d":
+            from .ir import TableCall, decode_network
+
+            network = decode_network(call)
+            if network is None or not isinstance(network.action, TableCall):
+                return None
+            day = None
+            call_type = "table_call"
+            slot = network.action.relocation
+            packed = call[14:]
+        elif address < main_end and (
+            call[:4] == bytes.fromhex("4fe8f78d") and call[6:12] == bytes.fromhex("1c0000000000")
+        ):
             day = None
             slot = int.from_bytes(call[4:6], "big")
             packed = call[6:12]
         elif (
-            len(call) == 20
+            address < main_end
+            and len(call) == 20
             and call[:6] == bytes.fromhex("4fe3f67f0021")
             and call[10:12] == b"\xf7\x8d"
         ):
@@ -1083,7 +1099,9 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
             packed = call[14:]
         else:
             continue
-        if slot not in targets or slot in matched:
+        if slot not in targets or (
+            slot in seen_slots and (seen_slots[slot] != "table_call" or call_type != "table_call")
+        ):
             return None
         target = targets[slot]
         try:
@@ -1092,14 +1110,21 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
                 return None
         except ValueError:
             return None
-        matched[slot] = {
-            "slot": slot,
-            "address": target,
-            "symbol": symbol,
-            "call_address": address,
-            **({"weekday_code": day} if day is not None else {"call_type": "unconditional"}),
-        }
-    return [matched[slot] for slot in sorted(matched)] if matched.keys() == targets.keys() else None
+        seen_slots[slot] = call_type if day is None else "weekday"
+        matched.append(
+            {
+                "slot": slot,
+                "address": target,
+                "symbol": symbol,
+                "call_address": address,
+                **({"weekday_code": day} if day is not None else {"call_type": call_type}),
+            }
+        )
+    return (
+        sorted(matched, key=lambda row: row["slot"])
+        if seen_slots.keys() == targets.keys()
+        else None
+    )
 
 
 def build(

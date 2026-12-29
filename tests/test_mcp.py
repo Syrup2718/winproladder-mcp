@@ -40,6 +40,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
             assert len(serialized_tools) < 75000
             advanced_schema_names = {
                 "generate_project_pdw",
+                "patch_pdw_section",
                 "generate_ldr",
                 "simulate_ladder",
                 "modify_network",
@@ -60,6 +61,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
                 "get_ldr_artifact",
                 "get_pdw_artifact",
                 "inspect_pdw",
+                "patch_pdw_section",
                 "rewrite_pdw_metadata",
                 "generate_pdw",
                 "generate_project_pdw",

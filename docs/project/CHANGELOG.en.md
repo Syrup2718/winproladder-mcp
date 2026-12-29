@@ -8,6 +8,11 @@ export is not mistaken for verification of every generated variant.
 
 ## Unreleased
 
+### Added
+
+- **Local PDW edits**: `patch_pdw_section` verifies matching native LDR boundaries, replaces decoded main networks within their existing span, and can append named routines with checked CALL targets. Existing section addresses and CALL targets are preserved.
+- **Native PID inspection**: Decode the sampled running-rail network with its PID mode, register blocks, and connected output MOV.
+
 ## 1.3.4 — 2026-12-28
 
 ### Added

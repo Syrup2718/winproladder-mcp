@@ -97,7 +97,7 @@ Workspace rules are defined by `.winproladder-policy.json`; this repository enab
 
 ## MCP tools
 
-The current source provides 29 tools in seven groups:
+The current source provides 30 tools in seven groups:
 
 - Generation: `generate_common_fun_ldr`, `generate_control_ldr`, `generate_sequence_ldr`, `generate_system_ldr`, `generate_ldr`, `generate_component_comments`
 - Validation: `validate_ladder`, `simulate_ladder`

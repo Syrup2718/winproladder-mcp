@@ -26,6 +26,7 @@ from .ldr import FOOTER, MAX_SIZE, Document, LdrError, Record, parse
 from .pdw import PdwRung, as_ladder, replace_rungs
 from .pdw import parse as parse_pdw
 from .pdw_analysis import inspect_instructions
+from .pdw_edit import edit_main_section
 from .pdw_modules import select_modules
 from .pdw_project import (
     MODEL_PROFILES,
@@ -91,17 +92,9 @@ class Service:
         project = parse_pdw_project(self.load_pdw(path), inspection=True)
         exports: dict[str, list[bytes]] = {}
         for unit, export_path in (section_exports or {}).items():
-            document = self.load(export_path)
-            if (
-                document.tail != FOOTER
-                or inspection_header_profile(document.header) != MODEL_PROFILES[project.model]
-                or any(r.trailer != b"\x01\x00\x00" and r.comment is None for r in document.records)
-            ):
-                raise ValueError(f"Unsupported section export for {unit}")
-            payloads = [record.payload for record in reversed(document.records)]
-            if sum(map(len, payloads)) > len(project.program):
-                raise ValueError(f"Section export exceeds PDW program size for {unit}")
-            exports[unit] = payloads
+            exports[unit] = self._section_payloads(
+                export_path, unit, project.model, len(project.program)
+            )
         try:
             rungs = [
                 r.model_dump() for r in parse_pdw(rename_project(project.raw, "Project0")).rungs
@@ -116,6 +109,97 @@ class Service:
             "sha256": hashlib.sha256(project.raw).hexdigest(),
             "scope": "Known container checks and metadata; instructions and opaque memory "
             "are not fully validated",
+        }
+
+    def _section_payloads(self, path: str, unit: str, model: str, program_size: int) -> list[bytes]:
+        document = self.load(path)
+        if (
+            document.tail != FOOTER
+            or inspection_header_profile(document.header) != MODEL_PROFILES[model]
+            or any(r.trailer != b"\x01\x00\x00" and r.comment is None for r in document.records)
+        ):
+            raise ValueError(f"Unsupported section export for {unit}")
+        payloads = [record.payload for record in reversed(document.records)]
+        if sum(map(len, payloads)) > program_size:
+            raise ValueError(f"Section export exceeds PDW program size for {unit}")
+        return payloads
+
+    def patch_pdw_section(
+        self,
+        name: str,
+        source_path: str,
+        section: str,
+        section_export: str,
+        first: int,
+        count: int,
+        replacement: list[Network],
+        routines: list[list[Network]],
+        io_contract: IOContract,
+    ) -> dict[str, Any]:
+        target = self._new_output_path(name, ".pdw")
+        project = parse_pdw_project(self.load_pdw(source_path), inspection=True)
+        profile = MODEL_PROFILES[project.model]
+        profile_ladder = Ladder.model_validate({"profile": profile, "networks": replacement})
+        parts = [
+            profile_ladder,
+            *[
+                Ladder.model_validate({"profile": profile, "networks": routine})
+                for routine in routines
+            ],
+        ]
+        source = Ladder(
+            profile=profile_ladder.profile,
+            networks=[network for part in parts for network in part.networks],
+        )
+        self.architecture(source)
+        writer_report(source, strict=True)
+        check_io(set(device_references(list(enumerate(source.networks)))["devices"]), io_contract)
+        lowered_parts = []
+        for part in parts:
+            lowered, layout = lower_ladder(part)
+            self.architecture(lowered)
+            self.check_layout(layout)
+            report = validation(lowered)
+            if not report["valid"]:
+                raise ValueError(str(report["errors"]))
+            lowered_parts.append(lowered.networks)
+        payloads = self._section_payloads(
+            section_export, section, project.model, len(project.program)
+        )
+        data, offsets = edit_main_section(
+            project, section, payloads, first, count, lowered_parts[0], lowered_parts[1:]
+        )
+        parsed = parse_pdw_project(data, inspection=True)
+        emitted = []
+        for address, network in offsets:
+            size = len(compile_network(network))
+            actual = decode_network(parsed.plain[address : address + size])
+            if actual is None:
+                raise ValueError("Edited PDW failed emitted network decode")
+            emitted.append(actual)
+        ladder = Ladder(profile=profile_ladder.profile, networks=emitted)
+        architecture = self.architecture(ladder)
+        writers = writer_report(ladder, strict=True)
+        io_report = check_io(
+            set(device_references(list(enumerate(emitted)))["devices"]), io_contract
+        )
+        with target.open("xb") as stream:
+            stream.write(data)
+        return {
+            "path": str(target),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "format": "pdw",
+            "project": parsed.describe(),
+            "architecture": architecture,
+            "writers": writers,
+            "io_contract": io_report,
+            "verification": {
+                "offline": "Verified section boundaries, preserved memory and emitted CALL targets",
+                "mcp_simulation": "not run",
+                "gui": "not verified",
+                "real_plc": "not verified",
+            },
         }
 
     def rewrite_pdw_metadata(

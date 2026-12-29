@@ -821,6 +821,7 @@ class PIDControl(Model):
     command: str
     output: str
     direction_inverted: bool = False
+    encoding: Literal["connected", "running_rail"] = "connected"
 
     @model_validator(mode="after")
     def check(self) -> "PIDControl":
@@ -835,6 +836,10 @@ class PIDControl(Model):
         )
         register_span(self.command, 1, writable=True)
         register_span(self.output, 1, writable=True)
+        if self.encoding == "running_rail" and (
+            self.destination != self.command or not self.direction_inverted
+        ):
+            raise ValueError("Running-rail PID requires its sampled direct output and direction")
         return self
 
 

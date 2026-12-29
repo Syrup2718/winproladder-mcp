@@ -98,6 +98,9 @@ def capabilities() -> dict[str, Any]:
                 "templates": "optional for existing project configuration and module records",
             },
             "inspection_tool": "inspect_pdw",
+            "section_edit_tool": "patch_pdw_section",
+            "section_edit_scope": "Verified LDR boundaries, fixed main-program addresses, "
+            "and appended typed routines with new table CALL slots",
             "template_generation": {
                 "model_profiles": dict(MODEL_PROFILES),
                 "template_required_profiles": [

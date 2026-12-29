@@ -93,7 +93,7 @@ SPF 每檔一頁，TAB 每檔 1～100 張表，兩者均限 FBs-20MC 已知資�
 
 ## MCP 工具
 
-目前原始碼提供 29 個工具，分為七組：
+目前原始碼提供 30 個工具，分為七組：
 
 - 產生：`generate_common_fun_ldr`、`generate_control_ldr`、`generate_sequence_ldr`、`generate_system_ldr`、`generate_ldr`、`generate_component_comments`
 - 驗證：`validate_ladder`、`simulate_ladder`

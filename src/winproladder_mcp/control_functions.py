@@ -54,6 +54,27 @@ def compile_control(
         from .logic import bit_address
 
         bit = bit_address(action.running)
+        if action.encoding == "running_rail":
+            return (
+                (0x4000 + bit).to_bytes(2, "big")
+                + bytes.fromhex("8fe3f67f0021")
+                + encode_register(action.mode_register)
+                + action.auto_value.to_bytes(2, "big")
+                + bytes.fromhex("c4008fe264009fe264009fe2f417")
+                + b"".join(
+                    encode_register(ref)
+                    for ref in (
+                        action.interval,
+                        action.setting,
+                        action.destination,
+                        action.parameters,
+                        action.work,
+                    )
+                )
+                + bytes.fromhex("6400ee81f4ac")
+                + encode_register(action.destination)
+                + encode_register(action.output)
+            )
         run = bytes((0x80 + (bit >> 8), bit & 255))
         stop = bytes((0x90 + (bit >> 8), bit & 255))
         raw = (
@@ -138,6 +159,32 @@ def decode_control(payload: bytes) -> "Network | None":
         decode_status_coils,
         decode_two_inputs,
     )
+
+    if len(payload) == 46 and payload[2:8] == bytes.fromhex("8fe3f67f0021"):
+        from .logic import device_name
+
+        try:
+            interval, setting, destination, parameters, work = [
+                decode_register(payload[i : i + 2]) for i in range(26, 36, 2)
+            ]
+            compact = PIDControl(
+                encoding="running_rail",
+                mode_register=decode_register(payload[8:10]),
+                auto_value=int.from_bytes(payload[10:12], "big"),
+                running=device_name(int.from_bytes(payload[:2], "big") - 0x4000),
+                interval=interval,
+                setting=setting,
+                destination=destination,
+                parameters=parameters,
+                work=work,
+                command=destination,
+                output=decode_register(payload[-2:]),
+                direction_inverted=True,
+            )
+            if compile_control(compact) == payload:
+                return Network(action=compact)
+        except ValueError:
+            pass
 
     if len(payload) in {72, 74} and payload[:6] == b"\x4f\xe2\xf6\x7f\0\x21":
         from .logic import device_name
