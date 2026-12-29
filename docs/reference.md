@@ -102,7 +102,7 @@ operand、重試條件、證據缺口及驗證等級。安全恢復與八類錯�
 | 工具 | 選擇時機 |
 | --- | --- |
 | `inspect_pdw` | 檢查主機、分區、指令覆蓋、註解、狀態頁、表格與副程式標籤。可附分區匯出核對網路邊界 |
-| `patch_pdw_section` | 依相符的 LDR 原地替換已解碼的主程式網路，可附加已驗證的副程式 |
+| `patch_pdw_section` | 依相符的 LDR 原地替換已解碼的主程式網路，可附加副程式並使用暫存器等值條件呼叫。見 [PDW 格式](pdw-format.md#populated-project-inspection) |
 | `generate_project_pdw` | 八種 FBs 機型可直接生成；24MA 須原生範本。接受完整 Ladder 與 I/O 契約，可沿用模組設定 |
 | `rewrite_pdw_metadata` | 不重編指令，改寫名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令或移除表格 |
 | `generate_pdw` | 舊的一／兩列等長 X→Y 相容介面；一般專案使用 `generate_project_pdw` |

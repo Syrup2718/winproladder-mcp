@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 CALL_ANCHOR = bytes.fromhex("4fe8f78d672e188000000000")
 PDW_CALL_PREFIX = bytes.fromhex("4fe8f78d")
-PDW_CALL_TARGET_8 = bytes.fromhex("1c0000000000")
+PDW_EQUAL_CALL_PREFIX = bytes.fromhex("4fe3f67f0021")
 TIMER_CODES = {
     unit: int.from_bytes(sample_backed_opcode("accumulative_timer", f"unit_{unit}_ms"), "big")
     for unit in (10, 100, 1000)
@@ -23,10 +23,21 @@ def compile_thermal(action: "AccumulativeTimer | TemperatureControl | SampleCall
     from .ir import AccumulativeTimer, SampleCall, compile_coils
 
     if isinstance(action, SampleCall):
-        if action.target == "1":
+        if action.target == "1" and action.relocation is None:
             return CALL_ANCHOR
         slot = 0xA7FE if action.relocation is None else action.relocation
-        return PDW_CALL_PREFIX + slot.to_bytes(2, "big") + PDW_CALL_TARGET_8
+        name = action.target.encode("ascii").ljust(6, b"\0")
+        packed = b"".join(((name[i] << 7) | name[i + 1]).to_bytes(2, "big") for i in (0, 2, 4))
+        prefix = PDW_CALL_PREFIX
+        if action.guard:
+            assert isinstance(action.guard.sb, int)
+            prefix = (
+                PDW_EQUAL_CALL_PREFIX
+                + encode_register(action.guard.sa)
+                + action.guard.sb.to_bytes(2, "big")
+                + b"\xf7\x8d"
+            )
+        return prefix + slot.to_bytes(2, "big") + packed
     if isinstance(action, AccumulativeTimer):
         raw = compile_expression(parse_expression(action.timing))
         raw += compile_expression(parse_expression(action.enable), nested=True)
@@ -49,6 +60,7 @@ def compile_thermal(action: "AccumulativeTimer | TemperatureControl | SampleCall
 def decode_thermal(payload: bytes) -> "Network | None":
     from .ir import (
         AccumulativeTimer,
+        ComparisonContact,
         Network,
         SampleCall,
         TemperatureControl,
@@ -56,14 +68,39 @@ def decode_thermal(payload: bytes) -> "Network | None":
         decode_two_inputs,
     )
 
-    if len(payload) == 12 and payload[:4] == PDW_CALL_PREFIX and payload[6:] == PDW_CALL_TARGET_8:
-        slot = int.from_bytes(payload[4:6], "big")
+    direct_call = len(payload) == 12 and payload[:4] == PDW_CALL_PREFIX
+    equal_call = (
+        len(payload) == 20
+        and payload.startswith(PDW_EQUAL_CALL_PREFIX)
+        and payload[6:8] != b"\x03\x4c"
+        and payload[10:12] == b"\xf7\x8d"
+    )
+    if direct_call or equal_call:
+        slot = int.from_bytes(payload[-8:-6], "big")
         if 0xA000 <= slot <= 0xA7FE and slot % 2 == 0:
-            return Network(
-                action=SampleCall(
-                    type="call", target="8", relocation=None if slot == 0xA7FE else slot
+            chars: list[int] = []
+            try:
+                packed = payload[-6:]
+                for i in (0, 2, 4):
+                    word = int.from_bytes(packed[i : i + 2], "big")
+                    chars.extend((word >> 7, word & 127))
+                target = bytes(chars).rstrip(b"\0").decode("ascii")
+                direct = SampleCall(
+                    type="call",
+                    target=target,
+                    relocation=None if direct_call and target == "8" and slot == 0xA7FE else slot,
+                    guard=ComparisonContact(
+                        operation="eq",
+                        sa=decode_register(payload[6:8]),
+                        sb=int.from_bytes(payload[8:10], "big"),
+                    )
+                    if equal_call
+                    else None,
                 )
-            )
+                if compile_thermal(direct) == payload:
+                    return Network(action=direct)
+            except ValueError:
+                return None
     if payload == CALL_ANCHOR:
         return Network(action=SampleCall(type="call"))
     for i in range(2, len(payload), 2):

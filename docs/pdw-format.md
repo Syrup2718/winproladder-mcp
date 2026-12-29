@@ -190,12 +190,35 @@ The native RTC-guarded CALL layout permits differences
 in the export's slot word only when the PDW slot and packed target symbol have been verified.
 Known instructions after an opaque network can then be reported individually.
 Inspection likewise checks the sampled unconditional CALL to label `8` when its explicit PDW
-slot resolves to that label. Typed table CALLs are checked in either program region.
+slot resolves to that label. Linked named direct CALLs and typed table CALLs are checked
+in either program region. A main-program direct CALL can use one direct register-equality
+condition, using the same native comparison framing as the sampled RTC calls. Supply
+`action.type="call"`, `target`, an explicit aligned `relocation` and a `guard` with
+`operation="eq"`, a direct R/D address in `sa`, and a nonnegative constant in `sb`.
+The linker replaces the supplied slot with its allocated slot. An example main network:
+
+```json
+{
+  "action": {
+    "type": "call",
+    "target": "AUTO",
+    "relocation": 43006,
+    "guard": {"operation": "eq", "sa": "D100", "sb": 3}
+  }
+}
+```
+
+Declare `AUTO` as an appended LBL/RETURN routine in the same request. On read-back,
+`inspect_pdw` reports this call as `call_type="equality"` with `selector`, `equals`,
+slot and target address. Generic LDR generation and the scan model do not cover this
+linked form.
 
 `patch_pdw_section` edits a consecutive range of typed main networks identified by a matching LDR.
 The replacement must fit the original span; unused words become empty networks. The tool does
 not move existing units, program addresses or CALL targets. It can append new labelled routines
-and bind their table CALLs to unused directory slots. New routines must be reachable, acyclic and
+and bind their direct or table CALLs to unused directory slots. For local edits, use MOV followed
+by a direct CALL for one or two words, and reserve BT_M for three or more words.
+New routines must be reachable, acyclic and
 end in RETURN. It rejects selected opaque networks and original native CALLs, unknown records,
 ambiguous label directories and edits that do not round-trip. Source and emitted edits pass the
 workspace policy, writer and I/O checks. Existing program bytes outside the edit and preserved

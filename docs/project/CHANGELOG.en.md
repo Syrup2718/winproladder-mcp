@@ -12,6 +12,12 @@ export is not mistaken for verification of every generated variant.
 
 - **Local PDW edits**: `patch_pdw_section` verifies matching native LDR boundaries, replaces decoded main networks within their existing span, and can append named routines with checked CALL targets. Existing section addresses and CALL targets are preserved.
 - **Native PID inspection**: Decode the sampled running-rail network with its PID mode, register blocks, and connected output MOV.
+- **Conditional CALL**: `patch_pdw_section` can gate a newly appended routine with one direct register equality in the main program. Read-back checks the condition, CALL slot and label address, and verifies preservation of original call targets. Synthetic tests cover linked equality calls and nested read-back.
+- **Native MOV and coil inspection**: Decode and re-encode the verified single-equality network with a connected MOV and normal coil.
+
+### Changed
+
+- **Short parameter transfers**: In local edits, use MOV plus direct CALL for one or two words and BT_M for three or more.
 
 ## 1.3.4 — 2026-12-28
 

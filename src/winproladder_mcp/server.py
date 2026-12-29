@@ -811,8 +811,8 @@ def build_server(
         """Edit a fixed-span typed main section and append LBL/RETURN routines.
 
         LDR boundaries and original native CALLs must match. Existing addresses do not move.
-        New table_call instructions link only to appended routines. Opaque selected networks and
-        edits that exceed the original span are rejected before any artifact is written.
+        Direct and table calls link only to appended routines; use MOV plus CALL for one or two
+        words. Opaque selected networks and overlong patches are rejected before writing.
         """
         result = service.patch_pdw_section(
             output_name,

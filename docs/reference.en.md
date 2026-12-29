@@ -106,7 +106,7 @@ safe-recovery rules.
 | Tool | When to use it |
 | --- | --- |
 | `inspect_pdw` | Inspect CPU, sections, instruction coverage, annotations, pages, tables and subprogram labels. Accepts matching exports to verify section boundaries |
-| `patch_pdw_section` | Replace decoded main networks within a fixed span using a matching LDR export, and optionally append verified subprograms |
+| `patch_pdw_section` | Replace decoded main networks within a fixed span using a matching LDR export. Append routines and link direct CALLs gated by register equality. See [PDW format](pdw-format.md#populated-project-inspection) |
 | `generate_project_pdw` | Compile Ladder and an I/O contract for eight direct FBs CPUs; 24MA requires a native template, retaining existing configuration |
 | `rewrite_pdw_metadata` | Retain instructions while editing names, pages, register values, same-count Modbus commands or removing tables |
 | `generate_pdw` | Legacy one/two-rung equal-length X-to-Y replacement; use the project generator for general supported projects |

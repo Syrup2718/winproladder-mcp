@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from functools import cache
 
-from .ir import Network, SampleFlow, TableCall, compile_network, decode_network
+from .ir import Network, SampleCall, SampleFlow, TableCall, compile_network, decode_network
 from .ldr import FOOTER
 from .pdw import SIZE
 from .pdw_analysis import exported_networks
@@ -92,9 +92,15 @@ def edit_main_section(
         output = bytearray()
         for index, network in enumerate(networks):
             action = network.action
-            if isinstance(action, TableCall):
+            if isinstance(action, (SampleCall, TableCall)):
                 if action.target not in slots:
-                    raise ValueError("New table CALLs must target an appended routine")
+                    raise ValueError("New CALLs must target an appended routine")
+                if isinstance(action, TableCall) and action.length <= 2:
+                    raise ValueError("Use MOV plus direct CALL for one or two words")
+                if isinstance(action, SampleCall) and action.relocation is None:
+                    raise ValueError("New direct CALLs require an explicit slot for linking")
+                if isinstance(action, SampleCall) and action.guard and owner:
+                    raise ValueError("Linked equality CALLs are supported in main sections only")
                 call_graph[owner].add(action.target)
                 network = network.model_copy(
                     update={
@@ -213,8 +219,8 @@ def edit_main_section(
         actual = decode_network(checked.plain[address : address + len(payload)])
         if actual is None or compile_network(actual) != payload:
             raise ValueError("Edited PDW failed emitted network decode")
-        if isinstance(actual.action, TableCall):
-            slot_index = actual.action.relocation - 0xA000
+        if isinstance(actual.action, (SampleCall, TableCall)):
+            slot_index = slots[actual.action.target] - 0xA000
             target = int.from_bytes(checked.secondary[slot_index : slot_index + 2], "little")
             if (
                 target != addresses[actual.action.target]

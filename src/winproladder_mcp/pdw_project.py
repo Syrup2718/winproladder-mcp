@@ -1070,6 +1070,7 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
         boundary = main_end if address < main_end else full_end
         call = plain[address : min(address + 20, boundary)]
         call_type = "unconditional"
+        condition = {}
         if len(call) == 20 and call[:4] == b"\x4f\xe2\xf4\xce" and call[10:12] == b"\xf7\x8d":
             from .ir import TableCall, decode_network
 
@@ -1080,9 +1081,7 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
             call_type = "table_call"
             slot = network.action.relocation
             packed = call[14:]
-        elif address < main_end and (
-            call[:4] == bytes.fromhex("4fe8f78d") and call[6:12] == bytes.fromhex("1c0000000000")
-        ):
+        elif call[:4] == bytes.fromhex("4fe8f78d"):
             day = None
             slot = int.from_bytes(call[4:6], "big")
             packed = call[6:12]
@@ -1092,9 +1091,26 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
             and call[:6] == bytes.fromhex("4fe3f67f0021")
             and call[10:12] == b"\xf7\x8d"
         ):
-            day = int.from_bytes(call[8:10], "big")
-            if call[6:8] != b"\x03\x4c" or day > 6:
-                return None
+            if call[6:8] == b"\x03\x4c":
+                day = int.from_bytes(call[8:10], "big")
+                if day > 6:
+                    return None
+            else:
+                from .ir import SampleCall, decode_network
+
+                network = decode_network(call)
+                if (
+                    network is None
+                    or not isinstance(network.action, SampleCall)
+                    or network.action.guard is None
+                ):
+                    return None
+                day = None
+                call_type = "equality"
+                condition = {
+                    "selector": network.action.guard.sa,
+                    "equals": network.action.guard.sb,
+                }
             slot = int.from_bytes(call[12:14], "big")
             packed = call[14:]
         else:
@@ -1117,6 +1133,7 @@ def weekday_call_directory(project: Project) -> list[dict[str, Any]] | None:
                 "address": target,
                 "symbol": symbol,
                 "call_address": address,
+                **condition,
                 **({"weekday_code": day} if day is not None else {"call_type": call_type}),
             }
         )

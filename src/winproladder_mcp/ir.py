@@ -405,12 +405,23 @@ class ComparisonMove(Model):
     source: str | Annotated[int, Field(strict=True, ge=0, le=32767)]
     destination: str
     native_rail: bool = False
+    linked_coil: Coil | None = None
 
     @model_validator(mode="after")
     def check_operands(self) -> "ComparisonMove":
         if isinstance(self.source, str):
             register_span(self.source, 1)
         register_span(self.destination, 1, writable=True)
+        if self.linked_coil and (
+            self.native_rail
+            or len(self.conditions) != 1
+            or self.conditions[0].operation != "eq"
+            or not isinstance(self.conditions[0].sb, int)
+            or not isinstance(self.source, str)
+            or self.linked_coil.mode != "normal"
+            or self.linked_coil.inverted
+        ):
+            raise ValueError("Linked MOV/coil requires the sampled single-equality network")
         return self
 
 
@@ -1562,18 +1573,28 @@ class ProgramControl(Model):
 
 
 class SampleCall(Model):
-    """Sampled CALL with a bounded PDW slot. Generic generation remains rejected."""
+    """Direct CALL with a packed name when linked to an explicit PDW slot."""
 
     type: Literal["call"]
-    target: Literal["1", "8"] = "1"
+    target: Annotated[str, Field(pattern=r"^[A-Za-z0-9]{1,6}$")] = "1"
     relocation: Annotated[int, Field(strict=True, ge=0xA000, le=0xA7FE, multiple_of=2)] | None = (
         None
     )
+    guard: ComparisonContact | None = None
 
     @model_validator(mode="after")
     def check_relocation(self) -> "SampleCall":
-        if self.relocation is not None and self.target != "8":
-            raise ValueError("Explicit CALL slots are supported only for the sampled target 8")
+        if self.relocation is None and self.target not in {"1", "8"}:
+            raise ValueError("A named direct CALL requires an explicit PDW slot")
+        if self.guard:
+            if (
+                self.relocation is None
+                or self.guard.operation != "eq"
+                or not isinstance(self.guard.sb, int)
+                or self.guard.sa == "R4129"
+            ):
+                raise ValueError("Linked conditional CALL requires a direct word equality")
+            register_span(self.guard.sa, 1)
         return self
 
 
@@ -1684,10 +1705,14 @@ def comparison_reads(network: Network) -> set[str]:
     elif isinstance(network.action, WeeklySchedule):
         schedule = network.action
         reads |= {schedule.weekday, schedule.clock, *schedule.starts, *schedule.ends}
+    elif isinstance(network.action, SampleCall) and network.action.guard:
+        reads.add(network.action.guard.sa)
     return reads
 
 
 def network_coils(network: Network) -> list[Coil]:
+    if isinstance(network.action, ComparisonMove) and network.action.linked_coil:
+        return [*network.coils, network.action.linked_coil]
     if isinstance(network.action, WeeklySchedule):
         return [*network.coils, network.action.result, *network.action.additional_results]
     if isinstance(network.action, ModbusMaster):
@@ -2029,7 +2054,10 @@ def compile_network(network: Network) -> bytes:
                     if isinstance(action.source, int)
                     else encode_register(action.source)
                 )
-                return comparison + move_code + move_source + encode_register(action.destination)
+                move = move_code + move_source + encode_register(action.destination)
+                if action.linked_coil:
+                    return comparison + b"\x8f\xe4" + move + compile_coils([action.linked_coil])
+                return comparison + move
             if isinstance(action, (ComparisonSelect, WeeklyWindow)):
                 return compile_mixed_comparison(action)
             if isinstance(action, ForLoop):
@@ -2552,6 +2580,21 @@ def decode_network(payload: bytes) -> Network | None:
                 return schedule_network
         except (ValueError, IndexError):
             return None
+    if len(payload) == 18 and payload[8:12] == b"\x8f\xe4\xf4\xac":
+        move_network = decode_network(payload[:8] + payload[10:16])
+        if move_network and isinstance(move_network.action, ComparisonMove):
+            try:
+                linked = ComparisonMove.model_validate(
+                    {
+                        **move_network.action.model_dump(),
+                        "linked_coil": decode_coils(payload[16:])[0],
+                    }
+                )
+                result = Network(action=linked)
+                if compile_network(result) == payload:
+                    return result
+            except (ValueError, IndexError):
+                pass
     if (
         14 <= len(payload) <= 136
         and (
@@ -3168,7 +3211,7 @@ def start_stop(stop_normally_closed: bool = True) -> Ladder:
     )
 
 
-def validation(ladder: Ladder) -> dict[str, object]:
+def validation(ladder: Ladder, *, link_pdw_calls: bool = False) -> dict[str, object]:
     errors = []
     payloads = []
     loops: list[int] = []
@@ -3212,7 +3255,10 @@ def validation(ladder: Ladder) -> dict[str, object]:
     from .validation_evidence import normalize_instruction_evidence
 
     normalize_instruction_evidence(ladder, instruction_evidence)
-    if any(isinstance(n.action, SampleCall) for n in ladder.networks):
+    if any(
+        isinstance(n.action, SampleCall) and (not link_pdw_calls or n.action.relocation is None)
+        for n in ladder.networks
+    ):
         errors.append(
             "CALL target metadata unresolved (manual 7-61); samples lack a complete "
             "LBL / RTS subroutine. Anchor is decode-only; generation is not supported"

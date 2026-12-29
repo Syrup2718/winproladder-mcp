@@ -159,7 +159,7 @@ class Service:
             lowered, layout = lower_ladder(part)
             self.architecture(lowered)
             self.check_layout(layout)
-            report = validation(lowered)
+            report = validation(lowered, link_pdw_calls=True)
             if not report["valid"]:
                 raise ValueError(str(report["errors"]))
             lowered_parts.append(lowered.networks)

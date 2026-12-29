@@ -144,6 +144,8 @@ def simulate_runtime(
     timer_keys: set[str] = set()
     for n in ladder.networks:
         a = n.action
+        if isinstance(a, ComparisonMove) and a.linked_coil:
+            raise ValueError("Linked comparison MOV/coil is unavailable in the scan model")
         conditions = a.conditions if isinstance(a, ComparisonMove) else n.comparison_chain
         if isinstance(n.block, Timer):
             conditions = n.block.comparisons

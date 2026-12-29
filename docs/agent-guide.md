@@ -70,7 +70,7 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 | `get_ldr_artifact` | 下載生成的 `.ldr` |
 | `get_pdw_artifact` | 下載生成或改寫的 `.pdw` |
 | `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格、指令覆蓋與標籤連結；可傳 `section_exports` 核對分區的網路邊界 |
-| `patch_pdw_section` | 以相符的原生 LDR 核對後，定址替換已解碼的主程式網路，並附加已驗證的副程式；其他原有程式位址維持原位 |
+| `patch_pdw_section` | 以相符的原生 LDR 核對後，定址替換已解碼的主程式網路，附加副程式並驗證無條件或單一暫存器等值 CALL；其他原有位址保留 |
 | `rewrite_pdw_metadata` | 修改名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可要求舊名稱 padding 正規化 |
 | `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
 | `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |
