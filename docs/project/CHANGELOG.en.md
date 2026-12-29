@@ -8,6 +8,8 @@ export is not mistaken for verification of every generated variant.
 
 ## Unreleased
 
+## 1.3.5 — 2026-12-29
+
 ### Added
 
 - **Local PDW edits**: `patch_pdw_section` verifies matching native LDR boundaries, replaces decoded main networks within their existing span, and can append named routines with checked CALL targets. Existing section addresses and CALL targets are preserved.
