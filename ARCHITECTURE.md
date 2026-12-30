@@ -66,7 +66,7 @@ This prevents further drift without requiring a core refactor.
 
 | Area | Primary modules | Responsibility |
 | --- | --- | --- |
-| MCP boundary | `server.py`, `setup.py` | Tool schemas, compact responses, resources, stdio entry point, installation checks |
+| MCP boundary | `server.py`, `setup.py` | Tool schemas, compact responses, resources, stdio, installation checks |
 | Orchestration | `service.py` | Safe paths, artifact lifecycle, generation/read/edit/export workflows |
 | Public capability model | `capabilities.py`, `design.py`, `manual_reference.py` | Report implemented scope and documented limitations |
 | High-level generation | `common_functions.py`, `control.py`, `sequence.py`, `system.py`, `native_state.py` | Convert focused specifications into Ladder IR |
@@ -80,10 +80,15 @@ This prevents further drift without requiring a core refactor.
 | Monitor-page artifacts | `spf.py` | Standalone SPF framing using the existing typed PDW status-page codec; bounded parse and emitted-byte comparison |
 | Register-table artifacts | `register_tables.py`, `tab.py` | Typed 16/32-bit register cells, allocation/comment preservation, and ordered multi-table TAB resources using the shared PDW record codec |
 | PDW instruction inspection | `pdw_analysis.py` | Typed segmentation, label-directory evidence and policy/annotation diagnostics; called by Service |
+| PDW section edits | `pdw_edit.py` | Fixed-span typed main-network replacements and appended routines; Service owns validation and artifact writes |
 
 The large `ir.py` is currently both the domain schema and the instruction codec dispatcher.
 Instruction-family implementations are split into focused modules; future extraction should
 keep one canonical `Ladder` model rather than introduce parallel representations.
+
+The MCP catalog omits redundant input schema titles. Runtime validation uses the registered
+models. The design guide exposes a single schema or the complete bundle from those same model
+definitions. See [MCP queries](docs/reference.en.md#look-up-mcp-details-on-demand).
 
 ## LDR generation pipeline
 

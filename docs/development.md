@@ -72,6 +72,10 @@ uv run python scripts/verify_release.py --root tmp/release-check-new
 [ARCHITECTURE.md](../ARCHITECTURE.md) 為唯一架構依據。Ladder 生成限制、手冊證據與交付規則
 以 [Agent 操作指南](agent-guide.md) 為準，本頁只記錄開發與驗證流程。
 
+調整 MCP 說明時，以 [使用參考](reference.md#按需查詢-mcp)集中記錄查詢入口。
+`tools/list` 保留參數描述、必要欄位、預設值與限制。細部 IR schema 由模型產生，避免在工具說明或文件手動複製。
+`tests/test_mcp.py` 驗證工具探索，`tests/test_compact_responses.py` 比對精簡回應、單一 schema 與完整回應。
+
 ## 新增指令
 
 1. 先核對手冊的 operand、模式、單位及 CPU 差異。

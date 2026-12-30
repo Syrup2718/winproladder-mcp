@@ -22,18 +22,10 @@ uv run python scripts/validate.py --quick
 合併前執行 `uv run python scripts/validate.py --full`，加入 coverage、MCP self-check 與
 workspace audit。Pull Request 說明改了什麼、如何驗證，以及仍有什麼限制。
 
-分支與 PR 的使用時機以 [AGENTS.md 的 Git workflow](../../AGENTS.md#git-workflow) 為準。
-小型修改不強制建立 PR；若使用 PR，應維持同一任務只使用同一暫時分支。
-
 ## 新增指令
 
-1. 核對手冊語意、範圍與時間單位。
-2. 保留原始匯出與截圖，逐項確認編碼。
-3. 補齊模型、編解碼、資源及 I/O 檢查。
-4. 測試原始 bytes、邊界與錯誤形式。
-5. 更新功能表、能力回報與範例。
-
-不以 FUNC 編號猜 opcode；未確認的形式不得宣稱支援。編碼、模擬、GUI 與 PLC 驗證分開記錄。
+手冊證據、編解碼、I/O 檢查與測試要求見[開發指南](../development.md#新增指令)。
+支援或限制有變更時，同步更新 MCP 能力回報與 [FUNC 支援表](../supported-functions.md)。
 
 ## 提交原則
 

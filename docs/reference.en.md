@@ -4,9 +4,23 @@
 
 [Documentation index](README.md) · [Features](project/FEATURES.en.md)
 
-For standalone monitor pages use `generate_status_page`/`inspect_status_page`; see
-[SPF support](spf-format.en.md) for parameters and examples. Stored display text is separate from
-live PLC values. The following sections describe Ladder generation.
+For standalone resources, see [SPF monitor pages](spf-format.en.md) and
+[TAB register tables](tab-format.md) for parameters and examples.
+
+## Look up MCP details on demand
+
+| Need | Call |
+| --- | --- |
+| Workspace, output directory, and support summary | `get_capabilities()` |
+| Full generation and simulation capabilities | `get_capabilities(detail=true)` |
+| Native FUN by task | `get_instruction_capabilities()`, then pass a returned `family` for operand limits and evidence |
+| Workflow, recipes, and policy | `get_design_guide()` |
+| One JSON Schema | `get_design_guide(schema="ladder")`, `schema="common_fun"`, or `schema="pdw_status_page"` |
+| All schemas, notes, and examples | `get_design_guide(detail=true)` |
+
+`schema` takes precedence over `detail` and returns only the corresponding `ladder_schema`,
+`common_fun_schema`, or `pdw_status_page_schema` field. The full response remains available for
+cross-referencing schemas and troubleshooting.
 
 ## Control Recipes
 
@@ -48,7 +62,7 @@ Timer example:
 
 Timer `preset` is measured in time-base ticks, not milliseconds. With a `.01S` time base, `preset=100` means one second. The MCP cannot determine the target project's time base from the `.ldr` file alone.
 
-Use `get_design_guide(detail=true)` for the complete schema and
+Use `get_design_guide(schema="ladder")` for the Ladder schema and
 `get_instruction_capabilities` for operands and modes of individual native FUNC instructions. To
 avoid repeating five large unions in `tools/list`, tools that accept complete Ladder or Network IR
 publish a lightweight object schema; calls are still fully validated by the same Pydantic models.

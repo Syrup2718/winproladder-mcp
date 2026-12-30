@@ -5,6 +5,7 @@ import base64
 import functools
 import hashlib
 import json
+from copy import deepcopy
 from inspect import cleandoc, signature
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -17,6 +18,7 @@ from mcp.types import (
     EmbeddedResource,
     ResourceLink,
     TextContent,
+    Tool,
     ToolAnnotations,
 )
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, StrictBool, StrictInt
@@ -26,7 +28,7 @@ from .capabilities import capability_summary, instruction_capabilities, instruct
 from .common_functions import CommonFunSpec, common_fun_ladder, common_fun_physical_types
 from .component_comments import ComponentComment
 from .control import ControlSpec, control_ladder
-from .design import design_guide, native_function_guide
+from .design import control_recipes, design_guide, native_function_guide
 from .generation_diagnostics import (
     GenerationFailure,
     diagnose_generation_failure,
@@ -73,19 +75,38 @@ class ArtifactToolOutput(BaseModel):
     diagnosis: dict[str, Any] | None = None
 
 
+class WinProLadderMCP(FastMCP):
+    async def list_tools(self) -> list[Tool]:
+        """Omit generated titles from the catalog while retaining parameter descriptions."""
+        tools = await super().list_tools()
+        for tool in tools:
+            schema = deepcopy(tool.inputSchema)
+            for name, model in (
+                (f"{tool.name}Arguments", schema),
+                *schema.get("$defs", {}).items(),
+            ):
+                if model.get("title") == name:
+                    del model["title"]
+                for field_name, field in model.get("properties", {}).items():
+                    if field.get("title") == field_name.replace("_", " ").title():
+                        del field["title"]
+            tool.inputSchema = schema
+        return tools
+
+
 def build_server(
     root: Path, output_dir: Path | None = None, *, compact_responses: bool = True
 ) -> FastMCP:
     service = Service(root, output_dir)
-    mcp = FastMCP(
+    mcp = WinProLadderMCP(
         "WinProLadder",
         instructions=(
             "Prefer native FUN for matching tasks; consult get_instruction_capabilities before "
             "arithmetic chains (linear scaling: LCNV). Explain fallbacks; missing simulation alone "
             "does not justify substitution. Use control/sequence/system generators for recipes. "
             "Declare only user-specified X/Y and external clocks. Honor workspace policy: no "
-            "M-to-M relay copies or hidden helpers. Use get_design_guide(detail=true) for setup "
-            "and IR schema. Return artifact links and every warning. Offline only: no GUI import, "
+            "M-to-M relay copies or hidden helpers. See get_design_guide for workflow and schemas. "
+            "Return artifact links and every warning. Offline only: no GUI import, "
             "PLC connection or hardware verification. No artifact rename/delete tools."
         ),
     )
@@ -346,7 +367,7 @@ def build_server(
             }
             return {
                 **{k: v for k, v in result.items() if k in keys},
-                "more": "Use detail=true for instruction-specific limits and full schema.",
+                "more": "Use detail=true for full capabilities or get_design_guide for schemas.",
             }
         return result
 
@@ -425,18 +446,30 @@ def build_server(
                 )
             ),
         ] = False,
+        schema: Annotated[
+            Literal["ladder", "common_fun", "pdw_status_page"] | None,
+            Field(description="Return only this schema. Takes precedence over detail."),
+        ] = None,
     ) -> dict[str, Any]:
         """Return generation workflow, tool selection, recipes and acceptance-test patterns.
 
-        Use before designing a program; detail=true adds examples and Ladder IR schema.
+        Use before designing a program; detail=true adds examples and schemas.
+        Set schema to fetch a single schema.
         get_capabilities reports runtime support, get_instruction_capabilities supplies operand
         evidence, and get_manual_reference covers PLC/RTC semantics.
         This does not validate IR or create a file.
         """
+        schema_models: dict[str, type[BaseModel]] = {
+            "ladder": Ladder,
+            "common_fun": CommonFunSpec,
+            "pdw_status_page": PdwStatusPage,
+        }
+        if schema is not None:
+            return {f"{schema}_schema": schema_models[schema].model_json_schema()}
         if compact_responses and not detail:
             return {
                 "response_mode": "compact",
-                "control_recipes": design_guide()["control_recipes"],
+                "control_recipes": control_recipes(),
                 "native_function_selection": native_function_guide(),
                 "architecture_policy": service.architecture_policy(),
                 "workflow": [
@@ -448,15 +481,15 @@ def build_server(
                     "source and emitted bytes are checked.",
                     "Return the artifact link and warnings; GUI/PLC checks are separate.",
                 ],
-                "more": "Use detail=true for instruction-specific notes, examples and schema.",
+                "more": "Use schema for one schema or detail=true for examples and all schemas.",
             }
         return {
             "response_mode": "full",
             **design_guide(),
             "architecture_policy": service.architecture_policy(),
-            "common_fun_schema": CommonFunSpec.model_json_schema(),
-            "ladder_schema": Ladder.model_json_schema(),
-            "pdw_status_page_schema": PdwStatusPage.model_json_schema(),
+            **{
+                f"{name}_schema": model.model_json_schema() for name, model in schema_models.items()
+            },
         }
 
     @mcp.tool(annotations=write)
@@ -657,7 +690,8 @@ def build_server(
                 description=(
                     "Ordered parameterized move, integer/float math, analog, bit access, logic, "
                     "comparison, conversion, timer, counter, peripheral, pulse or PID "
-                    "specification; one network per function."
+                    "specification; one network per function. "
+                    "Schema: get_design_guide(schema='common_fun')."
                 )
             ),
         ],
@@ -730,7 +764,7 @@ def build_server(
             Field(
                 description=(
                     "Complete caller-authored Ladder IR object to validate and compile; obtain its "
-                    "full schema from get_design_guide(detail=true)."
+                    "schema from get_design_guide(schema='ladder')."
                 )
             ),
         ],
@@ -899,7 +933,7 @@ def build_server(
                 description=(
                     "Complete Ladder IR with a supported FBs profile; optional template must "
                     "match the CPU; obtain "
-                    "its full schema from get_design_guide(detail=true)."
+                    "its schema from get_design_guide(schema='ladder')."
                 )
             ),
         ],
@@ -950,7 +984,7 @@ def build_server(
             list[dict[str, Any]] | None,
             Field(
                 description="Status pages: null preserves, [] removes, list replaces. "
-                "Full schema: get_design_guide(detail=true)."
+                "Schema: get_design_guide(schema='pdw_status_page')."
             ),
         ] = None,
         tables: Annotated[
@@ -1303,7 +1337,7 @@ def build_server(
             Field(
                 description=(
                     "Caller-supplied Ladder IR object to check without creating a file; obtain its "
-                    "full schema from get_design_guide(detail=true)."
+                    "schema from get_design_guide(schema='ladder')."
                 )
             ),
         ],
@@ -1352,7 +1386,7 @@ def build_server(
             Field(
                 description=(
                     "Caller-supplied Ladder IR object for the bounded model; obtain its full "
-                    "schema from get_design_guide(detail=true)."
+                    "schema from get_design_guide(schema='ladder')."
                 )
             ),
         ],
@@ -1452,7 +1486,7 @@ def build_server(
             Field(
                 description=(
                     "Replacement or inserted Network IR object; required for replace/insert and "
-                    "omitted for delete. Its full schema is in get_design_guide(detail=true)."
+                    "omitted for delete. See Network in get_design_guide(schema='ladder')."
                 )
             ),
         ] = None,

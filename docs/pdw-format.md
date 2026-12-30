@@ -15,8 +15,12 @@ customer project files, manuals, or private templates.
 - Generate any supported FBs project directly through `generate_project_pdw` without `template_path`,
   using its matching Ladder profile and a complete I/O contract.
 - Optionally supply a compatible local template to retain existing configuration.
+- Use `patch_pdw_section` with a matching native LDR export for fixed-span typed edits.
+- Use `rewrite_pdw_metadata` for program-preserving metadata edits.
 - Preserve supported sections, CP950 comments, and selected module records.
 - Write to a new file and return it through the MCP artifact resource.
+
+For request examples and the status-page schema lookup, see the [usage reference](reference.en.md).
 
 Both generation tools set the project-tree title to `project_name` when supplied,
 otherwise to the output filename without `.pdw`. Names require 1..100 CP950 bytes

@@ -31,15 +31,10 @@ PLC 文件語意與本專案 `.ldr` serialization 是兩個不同層級。缺少
 
 ## 建議流程
 
-1. 讀取 `get_capabilities`；需要特定指令時再查 `get_instruction_capabilities`。
-2. 從需求整理 I/O、有效極性、優先權、時間、復歸與驗收條件。
-3. 只把使用者指定的 X/Y 放入 `io_contract`，不可自行增加 I/O 或外部時脈。
-4. 優先使用高階配方；自訂 IR 可先執行 `validate_ladder`。
-5. 把 acceptance 與產檔放在同一次請求，回傳實際檔案連結與驗證狀態。
-6. 使用者明確要求元件註解時，再呼叫 `generate_component_comments` 並交付獨立 `.txt`。
-7. 要求獨立監視頁時，使用 `generate_status_page` 交付 `.spf`；檢查既有頁面使用
-   `inspect_status_page`。`ref` 是裝置地址，`cached_text` 是檔案內的顯示文字，不能混為
-   一個欄位或宣稱已寫入 PLC。正式生成目前只填入 `0`／`OFF`；限制見 [SPF 文件](spf-format.md)。
+1. 用 `get_capabilities` 確認工作區、政策及目標格式。
+2. 整理 I/O 極性、優先權、復歸、時間及驗收條件，把授權的 X/Y 放入 `io_contract`。
+3. 選擇高階配方或原生 FUN；自訂 IR 可先執行 `validate_ladder`。
+4. 把 acceptance 與產檔放在同一次請求，依下列交付規則回報。
 
 ## 原生 FUN 優先選用
 
@@ -62,49 +57,49 @@ LCNV 沒有 MCP 執行模型，不代表不能編碼，也不能僅為通過 acc
 
 | 工具 | 用途 |
 | --- | --- |
-| `get_manual_reference` | 手冊範圍、版本差異與 RTC 程序 |
-| `inspect_rtc_snapshot` | 檢查提供的 RTC 值，不連線 PLC |
-| `get_capabilities` | 能力、限制與工作區政策 |
-| `get_instruction_capabilities` | 未指定 family 時列出族群；指定後查詢詳細限制 |
-| `get_design_guide` | 設計流程、範例與 schema |
-| `get_ldr_artifact` | 下載生成的 `.ldr` |
-| `get_pdw_artifact` | 下載生成或改寫的 `.pdw` |
-| `inspect_pdw` | 檢查主機、模組、分區、註解、狀態頁、表格、指令覆蓋與標籤連結；可傳 `section_exports` 核對分區的網路邊界 |
-| `patch_pdw_section` | 以相符的原生 LDR 核對後，定址替換已解碼的主程式網路，附加副程式並驗證無條件或單一暫存器等值 CALL；其他原有位址保留 |
-| `rewrite_pdw_metadata` | 修改名稱、狀態頁、既有暫存器表值／等筆數 Modbus 命令，或移除表格；保留原指令與無關資料，可要求舊名稱 padding 正規化 |
-| `generate_pdw` | 舊版相容介面：範本一／兩列 X→Y 等長替換 |
-| `generate_project_pdw` | 八種已支援 FBs 機型可無範本直接生成；保留既有設定時可提供本機範本，沿用共用 Ladder 編譯器與驗證 |
-| `generate_component_comments` | 產生元件註解 `.txt` |
-| `generate_status_page` | 產生獨立 `.spf` 監視頁，參數與限制見 [SPF 文件](spf-format.md) |
-| `inspect_status_page` | 檢查工作區內相容的 `.spf` 監視頁 |
-| `generate_register_table` | 直接產生單／多表 `.tab`，支援動態／固定配置、16／32-bit 數值與 CP950 註解 |
-| `inspect_register_table` | 檢查 `.tab` 的配置、型態、註解與值；限制見 [TAB 文件](tab-format.md) |
+| `get_capabilities` | 工作區、政策與支援範圍 |
+| `get_instruction_capabilities` | 原生 FUN 選用、運算元與證據 |
+| `get_design_guide` | 配方、流程與 schema |
+| `get_manual_reference` | 手冊語意與 RTC 程序 |
+| `inspect_rtc_snapshot` | 驗證提供的 RTC 值 |
 | `generate_control_ldr` | 單一控制配方 |
 | `generate_system_ldr` | 多個獨立配方 |
-| `generate_sequence_ldr` | 順序控制 |
-| `generate_common_fun_ldr` | 參數化常用 FUN 清單，支援基本配置、串聯 EN 與逐項樣本證據 |
+| `generate_sequence_ldr` | 步序控制 |
+| `generate_common_fun_ldr` | 參數化原生 FUN |
 | `generate_ldr` | 自訂 Ladder IR |
-| `validate_ladder` | 預覽結構、資源與政策結果 |
-| `simulate_ladder` | 執行支援範圍內的掃描模型 |
-| `inspect_ldr` | 查看容器、payload 與 CRC |
+| `validate_ladder` | 檢查 IR、資源與政策 |
+| `simulate_ladder` | 執行支援的掃描模型 |
+| `inspect_ldr` | 檢查容器、記錄與 CRC |
 | `read_ldr` | 解碼網路 |
-| `analyze_ldr` | 說明網路與元件引用 |
-| `compare_ldr` | 比較兩份檔案 |
-| `modify_network` | 修改網路並另存 |
+| `analyze_ldr` | 網路與元件引用 |
+| `compare_ldr` | 比較兩份 LDR |
+| `modify_network` | 編輯網路並另存 |
 | `export_ldr` | 無損另存 |
+| `get_ldr_artifact` | 下載 LDR |
+| `generate_project_pdw` | 直接或依範本生成完整 PDW |
+| `generate_pdw` | 舊版一／兩列 X→Y 等長替換 |
+| `inspect_pdw` | 檢查專案、指令與分區邊界 |
+| `patch_pdw_section` | 以相符的原生 LDR 核對後，定址替換已解碼的主程式網路，附加副程式並驗證無條件或單一暫存器等值 CALL；其他原有位址保留 |
+| `rewrite_pdw_metadata` | 修改專案資料並保留指令 |
+| `get_pdw_artifact` | 下載 PDW |
+| `generate_component_comments` | 依要求另存獨立 `.txt` 註解 |
+| `generate_status_page` | 生成 [SPF 監視頁](spf-format.md) |
+| `inspect_status_page` | 讀取 SPF |
+| `generate_register_table` | 生成單／多表 [TAB 暫存器表](tab-format.md) |
+| `inspect_register_table` | 讀取 TAB |
+
+需要單一 schema 時，使用 `get_design_guide(schema="ladder")`、
+`schema="common_fun"` 或 `schema="pdw_status_page"`；需要整套範例時才用
+`detail=true`。各查詢工具的用途見[使用參考](reference.md#按需查詢-mcp)。
 
 ## 交付規則
 
 使用 FBs-6NTC 前先讀 [6NTC 使用與產檔](6ntc.md)：依實際感測器曲線準備 Tx／Ty 表，
 使用原生 MLC；24MA 須提供匹配範本。模組紀錄保留不代表可任意編輯參數或推定 I/O 映射。
 
-完整 Ladder 的 PDW 使用 `generate_project_pdw`，舊 `generate_pdw` 保留簡單等長介面；
-兩者支援範圍見 [PDW 文件](pdw-format.md)。
-直接生成省略 `template_path` 並指定對應 profile，例如 `FBs-40MC-test27`；使用 v3.32 共用
-空白預設值、不含擴充模組。支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN；
-不得任意延伸至其他 CPU。需要沿用既有設定時使用相容範本。GUI 與實機驗證另外回報。
-私人範本留在 repository 外，將 MCP 的 root 設為私人資料夾；不要為了讀取範本
-放寬路徑限制，也不要把 `.ldr` 的指令支援範圍套用到 PDW。
+直接生成 PDW 時，省略 `template_path` 並指定[支援的 CPU／profile](pdw-format.md#direct-generation-v131)。
+要沿用模組或組態，使用相容範本。私人範本留在 repository 外，將 MCP 的 root 設為私人資料夾，
+並依 [PDW 文件](pdw-format.md)核對指令支援與修改範圍。
 
 - `.ldr`、設計 sidecar 與元件註解檔都使用新的檔名，不覆寫。
 - 使用 MCP 回傳的 ResourceLink，不自行拼接下載 URI。

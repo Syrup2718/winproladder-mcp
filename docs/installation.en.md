@@ -187,6 +187,6 @@ Manual uv installations should use the manual procedure above.
 | The client cannot start the server | Confirm the configured absolute paths still exist, reinstall, and reconnect. |
 | Chinese text displays incorrectly | Configuration files use UTF-8; open them with a UTF-8-capable editor. |
 
-The server defaults to compact responses, and installation still passes `--compact-responses`
-explicitly. This shortens response content without reducing schemas or validation. Use
-`--full-responses` when complete diagnostic metadata is needed.
+The installer sets `--compact-responses`, which is also the server default. Use
+`--full-responses` for complete diagnostic metadata across calls. For a single lookup, see
+[on-demand queries](reference.en.md#look-up-mcp-details-on-demand).

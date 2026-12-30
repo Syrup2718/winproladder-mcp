@@ -32,15 +32,10 @@
 
 ## 功能
 
-- 產生啟停、自保持、計時、計數與順序控制，支援多種原生 FUNC。
-- 為已支援的 FBs 機型產生 `.pdw`，支援直接生成、範本重編譯、分區與註解。
-- 讀取、分析、比較與修改 `.ldr`；依要求產生元件註解。
-- 讀取含 CP950 網路註解的 FBs-20MC 原生 `.ldr` 匯出，並用相符的匯出檔核對 PDW 分區的網路邊界。
-- 產生獨立 `.spf` 監視頁，支援頁名、裝置、座標與顯示格式，詳見 [SPF 範圍](docs/spf-format.md)。
-- 產生單／多表 `.tab`，支援動態／固定配置、16／32-bit 值與中文註解，見 [TAB 文件](docs/tab-format.md)。
-- 寫檔前檢查 I/O、工作區政策與輸出資料，可附離線驗收案例。
-
-支援範圍見 [功能總覽](docs/project/FEATURES.md) 與 [PDW 說明](docs/pdw-format.md)。
+- 以控制配方、步序或原生 FUNC 生成 `.ldr`，並讀取、比較或修改支援的階梯圖。
+- 直接或以範本生成支援機型的 [PDW 專案](docs/pdw-format.md)，也可核對分區及執行限定的程式或資料編輯。
+- 交付獨立 [SPF 監視頁](docs/spf-format.md)、[TAB 暫存器表](docs/tab-format.md)及按需生成的元件註解。
+- 寫檔前檢查 I/O、工作區政策與輸出資料，並執行提供的離線驗收案例。完整支援範圍見[功能總覽](docs/project/FEATURES.md)。
 
 ## 安裝
 
@@ -80,7 +75,7 @@ Git 安裝可在停止 MCP server 後，用 `powershell -NoProfile -ExecutionPol
 
 ## 文件
 
-[快速開始](docs/quickstart.md) · [FUNC 支援表](docs/supported-functions.md) ·
+[快速開始](docs/quickstart.md) · [工具與參數](docs/reference.md) · [FUNC 支援表](docs/supported-functions.md) ·
 [驗證範圍](docs/verification.md) · [完整文件](docs/README.md)
 
 版本變更見 [CHANGELOG](docs/project/CHANGELOG.md)，參與開發請看 [貢獻指南](docs/project/CONTRIBUTING.md)。

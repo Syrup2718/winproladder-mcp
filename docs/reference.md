@@ -4,8 +4,21 @@
 
 [文件索引](README.md) · [功能總覽](project/FEATURES.md)
 
-需要獨立監視頁時，使用 `generate_status_page`／`inspect_status_page`，參數與範例見
-[SPF 監視頁](spf-format.md)。監視頁的儲存顯示文字不等同 PLC 即時值；Ladder 生成參數如下。
+獨立資源的參數與範例見 [SPF 監視頁](spf-format.md)與 [TAB 暫存器表](tab-format.md)。
+
+## 按需查詢 MCP
+
+| 需要 | 呼叫 |
+| --- | --- |
+| 工作區、輸出目錄與支援摘要 | `get_capabilities()` |
+| 模擬與生成的完整能力 | `get_capabilities(detail=true)` |
+| 依用途找原生 FUN | `get_instruction_capabilities()`，再傳回傳的 `family` 查運算元與證據 |
+| 設計流程、配方與政策 | `get_design_guide()` |
+| 單一 JSON Schema | `get_design_guide(schema="ladder")`、`schema="common_fun"` 或 `schema="pdw_status_page"` |
+| 全部 schema、說明與範例 | `get_design_guide(detail=true)` |
+
+`schema` 優先於 `detail`，只回傳對應的 `ladder_schema`、`common_fun_schema` 或
+`pdw_status_page_schema` 欄位。既有的完整回應仍可用於需要對照多個 schema 或除錯的情況。
 
 ## 控制配方
 
@@ -47,7 +60,7 @@ Timer 範例：
 
 Timer `preset` 是時基刻度，不是毫秒。`.01S` 時基下 `preset=100` 代表 1 秒；MCP 無法單靠 `.ldr` 確認目標工程的時間基準。
 
-完整 schema 由 `get_design_guide(detail=true)` 提供；個別原生 FUNC 的 operand 與模式請用
+Ladder schema 由 `get_design_guide(schema="ladder")` 提供；個別原生 FUNC 的 operand 與模式請用
 `get_instruction_capabilities` 查詢。為避免在 `tools/list` 重複五份大型 union，接受完整
 Ladder／Network IR 的工具只公開輕量 object schema，但呼叫時仍以同一套 Pydantic 模型完整驗證。
 

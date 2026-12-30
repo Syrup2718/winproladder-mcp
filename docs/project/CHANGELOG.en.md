@@ -8,6 +8,10 @@ export is not mistaken for verification of every generated variant.
 
 ## Unreleased
 
+### Added
+
+- `get_design_guide(schema=...)` fetches one Ladder, common FUN, or PDW status-page schema. The tool catalog omits redundant generated titles.
+
 ## 1.3.5 — 2026-12-29
 
 ### Added

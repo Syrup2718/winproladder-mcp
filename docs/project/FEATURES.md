@@ -4,8 +4,7 @@
 
 [首頁](../../README.md) · [快速開始](../quickstart.md) · [參數參考](../reference.md)
 
-本頁說明目前原始碼的公開能力與邊界。精確 schema 與個別指令限制請查詢 MCP 的
-`get_capabilities` 和 `get_instruction_capabilities`；後者未指定 family 時會列出族群。
+本頁整理公開能力與限制。查詢個別 schema、指令運算元或工作區能力的方式見[使用參考](../reference.md#按需查詢-mcp)。
 
 PDW 無範本生成支援 FBs-10MC／14MC／20MC／24MC／32MC／40MC／60MC 及 44MN。
 省略 `template_path` 並使用對應 profile，建立 v3.32 共用空白設定；提供相容本機範本則
@@ -93,13 +92,13 @@ SPF 每檔一頁，TAB 每檔 1～100 張表，兩者均限 FBs-20MC 已知資�
 
 ## MCP 工具
 
-目前原始碼提供 30 個工具，分為七組：
+目前原始碼提供 30 個工具，分為七組。
 
 - 產生：`generate_common_fun_ldr`、`generate_control_ldr`、`generate_sequence_ldr`、`generate_system_ldr`、`generate_ldr`、`generate_component_comments`
 - 驗證：`validate_ladder`、`simulate_ladder`
 - 監視頁：`generate_status_page`、`inspect_status_page`
 - 暫存器表：`generate_register_table`、`inspect_register_table`，交付獨立 `.tab`
-- PDW：`inspect_pdw`、`rewrite_pdw_metadata`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
+- PDW：`inspect_pdw`、`patch_pdw_section`、`rewrite_pdw_metadata`、`generate_pdw`、`generate_project_pdw`、`get_pdw_artifact`
 - 讀取與修改：`inspect_ldr`、`read_ldr`、`analyze_ldr`、`compare_ldr`、`modify_network`、`export_ldr`、`get_ldr_artifact`
 - 說明與查詢：`get_capabilities`、`get_design_guide`、`get_instruction_capabilities`、`get_manual_reference`、`inspect_rtc_snapshot`
 

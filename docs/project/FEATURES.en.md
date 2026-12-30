@@ -4,7 +4,8 @@
 
 [Home](README.en.md) · [Quick start](../quickstart.en.md) · [Usage reference](../reference.en.md)
 
-This page summarizes the public capabilities and boundaries of the current source. For exact schemas and operand restrictions, use `get_capabilities` and `get_instruction_capabilities`; omit `family` to list the available instruction families.
+This page summarizes public capabilities and limits. See the [usage reference](../reference.en.md#look-up-mcp-details-on-demand)
+to look up a specific schema, instruction family, or workspace capability.
 
 Template-free PDW generation supports FBs-10MC/14MC/20MC/24MC/32MC/40MC/60MC and 44MN.
 Omit `template_path` and use the matching profile to create shared v3.32 empty defaults. An
@@ -97,14 +98,14 @@ Workspace rules are defined by `.winproladder-policy.json`; this repository enab
 
 ## MCP tools
 
-The current source provides 30 tools in seven groups:
+The current source provides 30 tools in seven groups.
 
 - Generation: `generate_common_fun_ldr`, `generate_control_ldr`, `generate_sequence_ldr`, `generate_system_ldr`, `generate_ldr`, `generate_component_comments`
 - Validation: `validate_ladder`, `simulate_ladder`
 - Register tables: `generate_register_table`, `inspect_register_table`; standalone `.tab`.
 - Monitor pages: `generate_status_page`, `inspect_status_page`; standalone `.spf` resources,
   restricted to the observed FBs-20MC header. See [SPF scope and example](../spf-format.en.md).
-- PDW: `inspect_pdw`, `rewrite_pdw_metadata`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
+- PDW: `inspect_pdw`, `patch_pdw_section`, `rewrite_pdw_metadata`, `generate_pdw`, `generate_project_pdw`, `get_pdw_artifact`
 - Reading and modification: `inspect_ldr`, `read_ldr`, `analyze_ldr`, `compare_ldr`, `modify_network`, `export_ldr`, `get_ldr_artifact`
 - Help and discovery: `get_capabilities`, `get_design_guide`, `get_instruction_capabilities`, `get_manual_reference`, `inspect_rtc_snapshot`
 

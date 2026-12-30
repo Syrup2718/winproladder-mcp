@@ -32,15 +32,10 @@
 
 ## 功能
 
-- 生成启停、自保持、定时、计数与顺序控制，支持多种原生 FUNC。
-- 为已支持的 FBs 机型生成 `.pdw`，支持直接生成、模板重编译、分区与注释。
-- 读取、分析、比较与修改 `.ldr`；按要求生成元件注释。
-- 读取含 CP950 网络注释的 FBs-20MC 原生 `.ldr` 导出，并用匹配的导出文件核对 PDW 分区的网络边界。
-- 生成独立 `.spf` 监视页，可设置页名、设备、坐标与显示格式，见 [SPF 范围](../spf-format.md)。
-- 生成单／多表 `.tab`，支持动态／固定配置、16／32-bit 数值及中文注释，见 [TAB 文档](../tab-format.md)。
-- 写入文件前检查 I/O、工作区策略与输出数据，可附离线验收用例。
-
-支持范围见 [功能总览](FEATURES.md) 与 [PDW 说明](../pdw-format.md)。
+- 通过控制配方、步序或原生 FUNC 生成 `.ldr`，并读取、比较或修改受支持的梯形图。
+- 直接或使用模板生成受支持机型的 [PDW 项目](../pdw-format.md)，也可核对分区及执行限定的程序或数据编辑。
+- 交付独立 [SPF 监视页](../spf-format.md)、[TAB 寄存器表](../tab-format.md)及按需生成的元件注释。
+- 写入前检查 I/O、工作区策略和输出数据，并执行提供的离线验收用例。完整支持范围见[功能总览](FEATURES.md)。
 
 ## 安装
 
@@ -80,7 +75,7 @@ Git 安装可在停止 MCP server 后，用 `powershell -NoProfile -ExecutionPol
 
 ## 文档
 
-[快速开始](../quickstart.md) · [FUNC 支持表](../supported-functions.md) ·
+[快速开始](../quickstart.md) · [工具与参数](../reference.md) · [FUNC 支持表](../supported-functions.md) ·
 [验证范围](../verification.md) · [完整文档](../README.md)
 
 版本变更见 [CHANGELOG](CHANGELOG.md)，参与开发请看 [贡献指南](CONTRIBUTING.md)。

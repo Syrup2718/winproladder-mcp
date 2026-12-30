@@ -78,7 +78,7 @@ Agent 使用 `generate_register_table`，`table` 可傳單張表物件或多張�
 | --- | --- |
 | Client 看不到工具 | 重新執行安裝腳本，更新設定後重新連線 |
 | I/O 檢查失敗 | 核對位址、極性及 `io_contract` |
-| 指令不能產生或模擬 | 查閱[功能總覽](project/FEATURES.md)；編碼與模擬範圍不同 |
+| 指令不能產生或模擬 | 用 `get_instruction_capabilities` 查該族群的編碼與模擬範圍 |
 | 同名檔已存在 | 使用新的輸出檔名 |
 
-進階參數見[使用參考](reference.md)。
+配方、參數與個別 schema 的查詢方式見[使用參考](reference.md)。

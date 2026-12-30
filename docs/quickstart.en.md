@@ -79,7 +79,7 @@ cell occupies two words. Files do not initialize, read or write a PLC. See [TAB 
 | --- | --- |
 | The client cannot see the tools | Rerun the installer, update the client configuration, and reconnect. |
 | I/O validation fails | Check the addresses, polarity, and `io_contract`. |
-| An instruction cannot be generated or simulated | See [Features](project/FEATURES.en.md); encoding and simulation coverage differ. |
+| An instruction cannot be generated or simulated | Check its family's encoding and simulation coverage with `get_instruction_capabilities`. |
 | The output name already exists | Choose a new output filename. |
 
-See the [usage reference](reference.en.md) for advanced parameters.
+See the [usage reference](reference.en.md) for recipes, parameters, and individual schema lookups.

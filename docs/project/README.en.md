@@ -33,16 +33,10 @@ Connect an AI agent through MCP, describe your requirements, and generate `.ldr`
 
 ## Features
 
-- Generate start/stop, seal-in, timer, counter and sequence controls, with supported native FUNC instructions.
-- Create `.pdw` projects for supported FBs CPUs, with direct generation, template recompilation, sections and comments.
-- Read, analyze, compare and modify `.ldr` files; generate component comments on request.
-- Read native FBs-20MC `.ldr` exports with CP950 network comments and use matching exports to verify PDW section boundaries.
-- Generate standalone `.spf` monitor pages with names, references, coordinates and display formats.
-- Generate single/multi-table `.tab` files with dynamic/fixed allocation, 16/32-bit values and CP950 comments.
-- Check I/O, workspace policy and emitted data before writing, with optional offline acceptance cases.
-
-See [Features](FEATURES.en.md), [PDW support](../pdw-format.md) and
-[SPF monitor pages](../spf-format.en.md) / [TAB tables](../tab-format.md) for the exact scope.
+- Generate `.ldr` files from control recipes, sequences, or native FUNC. Read, compare, or edit supported Ladder files.
+- Create [PDW projects](../pdw-format.md) directly or from templates for supported CPUs. Verify sections and make supported program or metadata edits.
+- Deliver standalone [SPF monitor pages](../spf-format.en.md), [TAB register tables](../tab-format.md), and component comments on request.
+- Check I/O, workspace policy, emitted data, and any supplied offline acceptance cases before writing. See the [feature overview](FEATURES.en.md) for the supported scope.
 
 ## Install
 
@@ -85,7 +79,7 @@ does not establish physical-machine behavior.
 
 ## Documentation
 
-[Quick start](../quickstart.en.md) · [FUNC support](../supported-functions.md) ·
+[Quick start](../quickstart.en.md) · [Tools and parameters](../reference.en.md) · [FUNC support](../supported-functions.md) ·
 [Verification](../verification.en.md) · [All documentation](../README.md)
 
 See the [changelog](CHANGELOG.en.md) for version history and [Contributing](CONTRIBUTING.en.md) for development.

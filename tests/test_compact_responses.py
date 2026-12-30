@@ -31,6 +31,13 @@ def test_compact_stdio_preserves_evidence_and_binary(tmp_path):
                     assert selection == full.structuredContent["native_function_selection"]
                     assert selection["lcnv"]["family"] == "LCNV"
                     assert "initialized" in selection["lcnv"]["required_setup"]
+                    for schema in ("ladder", "common_fun", "pdw_status_page"):
+                        focused = await session.call_tool(tool, {"schema": schema, "detail": True})
+                        key = f"{schema}_schema"
+                        assert not focused.isError
+                        assert focused.structuredContent == {key: full.structuredContent[key]}
+                    invalid = await session.call_tool(tool, {"schema": "unknown"})
+                    assert invalid.isError
             discovery = await session.call_tool("get_instruction_capabilities", {})
             assert not discovery.isError
             assert discovery.structuredContent["native_function_selection"] == selection

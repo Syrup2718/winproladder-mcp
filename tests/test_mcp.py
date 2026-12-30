@@ -143,6 +143,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
             assert "family" not in instruction_detail.inputSchema.get("required", [])
             rtc = next(t for t in tools if t.name == "inspect_rtc_snapshot")
             rtc_schema = rtc.inputSchema["$defs"]["RTCSnapshot"]
+            assert "title" not in rtc.inputSchema and "title" not in rtc_schema
             assert set(rtc_schema["required"]) == {
                 "R4128",
                 "R4129",
@@ -154,6 +155,7 @@ def test_stdio_tool_workflow(tmp_path: Path) -> None:
             }
             assert rtc_schema["additionalProperties"] is False
             assert all(field["description"] for field in rtc_schema["properties"].values())
+            assert all("title" not in field for field in rtc_schema["properties"].values())
             assert "no PLC-access tool" in rtc.description
             assert "get_manual_reference" in rtc.description
             guide = next(t for t in tools if t.name == "get_design_guide")

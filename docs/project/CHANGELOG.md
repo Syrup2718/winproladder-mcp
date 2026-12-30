@@ -7,6 +7,10 @@
 
 ## Unreleased
 
+### 新增 / Added
+
+- `get_design_guide(schema=...)` 可單獨查詢 Ladder、常用 FUN 或 PDW 狀態頁 schema；回傳工具清單時省略自動產生的重複標題。
+
 ## 1.3.5 — 2026-12-29
 
 ### 新增 / Added

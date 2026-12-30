@@ -26,7 +26,7 @@ def native_function_guide() -> dict[str, Any]:
                     "table_call",
                 ],
                 "tool": "generate_project_pdw",
-                "schema": "Ladder IR from get_design_guide(detail=true); not CommonFunSpec",
+                "schema": "Ladder IR from get_design_guide(schema='ladder')",
             },
             {
                 "task": "線性換算/比例縮放/兩點校正; linear scaling / calibration",
@@ -81,14 +81,18 @@ def native_function_guide() -> dict[str, Any]:
     }
 
 
+def control_recipes() -> dict[str, Any]:
+    return {
+        "tool": "generate_control_ldr",
+        "kinds": list(get_args(ControlKind)),
+        "default_policy": "Physical signal/output required; no automatic X/Y assignment.",
+    }
+
+
 def design_guide() -> dict[str, Any]:
     return {
         "native_function_selection": native_function_guide(),
-        "control_recipes": {
-            "tool": "generate_control_ldr",
-            "kinds": list(get_args(ControlKind)),
-            "default_policy": "Physical signal/output required; no automatic X/Y assignment.",
-        },
+        "control_recipes": control_recipes(),
         "workflow": [
             "Connected control: Timer.preset may be a direct R/D register; comparisons occupy "
             "its EN input. comparison_move connects comparisons to MOV; weekly_schedule has "

@@ -10,7 +10,7 @@
 | [安裝指南](installation.md) | [Installation](installation.en.md) | 平台、MCP client 設定、一行更新與疑難排解 |
 | [功能總覽](project/FEATURES.md) | [Features](project/FEATURES.en.md) | 支援能力、限制與工具分組 |
 | [FUNC 支援表](supported-functions.md) | 同頁中英對照 | 原生指令的解析、產生與模擬狀態 |
-| [使用參考](reference.md) | [Usage reference](reference.en.md) | 配方、順序控制、自訂 IR 與驗收 |
+| [使用參考](reference.md) | [Usage reference](reference.en.md) | 按需查詢 MCP、配方、自訂 IR 與驗收 |
 | [PDW 專案](pdw-format.md) | [PDW support](pdw-format.md) | CPU／profile、直接／範本生成、分區匯出核對、註解與既有表格 |
 | [SPF 監視頁](spf-format.md) | [SPF monitor pages](spf-format.en.md) | 獨立監視頁、欄位範例與儲存顯示值的限制 |
 | [TAB 暫存器表](tab-format.md) | 同頁中英對照 | 單／多表匯出、動態／固定配置、16／32-bit 與註解 |
@@ -35,5 +35,4 @@
 本目錄說明目前原始碼的功能與用法。各正式版本的交付內容依
 [發布說明](project/RELEASING.md#歷史發布說明)；版本差異集中於
 [CHANGELOG](project/CHANGELOG.md)（[English](project/CHANGELOG.en.md)）。
-細部指令能力請使用 MCP 的 `get_instruction_capabilities` 查詢；未指定 family 時會先列出可用族群。
 公開回歸測試位於 `tests/`，受限制的互通證據另存於 repository 外。
