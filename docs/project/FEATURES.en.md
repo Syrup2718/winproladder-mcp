@@ -21,7 +21,7 @@ RTC weekday calls and the sampled unconditional call to label `8`. The
 `supported_for_generation` field reports generator support for the label directory.
 See the [usage reference](../reference.en.md#pdw-workflow).
 
-SPF contains one page per file; TAB contains 1..100 tables. Both use the observed FBs-20MC
+SPF contains 1..100 pages per file; TAB contains 1..100 tables. Both use the observed FBs-20MC
 resource header. Register tables support dynamic/fixed allocation, positive and negative
 16/32-bit values, and CP950 comments; fixed allocation must match word count. Stored values
 are separate from live PLC data. See [SPF](../spf-format.en.md) and [TAB support](../tab-format.md)

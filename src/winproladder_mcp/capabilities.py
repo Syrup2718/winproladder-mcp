@@ -221,7 +221,7 @@ def capabilities() -> dict[str, Any]:
         "status_page": {
             "generate_tool": "generate_status_page",
             "inspect_tool": "inspect_status_page",
-            "artifact": "Standalone .spf monitor page; one page per file",
+            "artifact": "Standalone .spf, 1..100 uniquely named monitor pages in order",
             "model": "FBs-20MC (observed resource header only)",
             "schema": "Same page/items schema as generate_project_pdw status_pages",
             "encoding": "CP950/Big5",

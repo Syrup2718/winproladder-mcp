@@ -493,8 +493,10 @@ class Service:
             stream.write(data)
         return {"path": str(target), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
-    def write_status_page(self, name: str, page: PdwStatusPage) -> dict[str, Any]:
-        """Create and decode a standalone monitor page before exclusive artifact writing."""
+    def write_status_page(
+        self, name: str, page: PdwStatusPage | list[PdwStatusPage]
+    ) -> dict[str, Any]:
+        """Create and decode standalone monitor pages before exclusive artifact writing."""
         data = render_spf(page)
         decoded = parse_spf(data)
         target = self._new_output_path(name, ".spf")
@@ -506,7 +508,9 @@ class Service:
             "sha256": hashlib.sha256(data).hexdigest(),
             "format": "spf",
             "model": "FBs-20MC",
-            "page": decoded.page.model_dump(),
+            "page": decoded.page.model_dump() if len(decoded.pages) == 1 else None,
+            "pages": [page.model_dump() for page in decoded.pages],
+            "page_count": len(decoded.pages),
             "verification": {
                 "offline": "Framing and emitted status-page fields decoded and compared",
                 "mcp_simulation": "not applicable to monitor-page files",
@@ -521,7 +525,7 @@ class Service:
         }
 
     def inspect_status_page(self, path: str) -> dict[str, Any]:
-        """Inspect a workspace-local SPF without discarding its opaque trailer."""
+        """Inspect a workspace-local SPF, including each opaque trailer."""
         source = (self.root / path).resolve(strict=True)
         if not source.is_relative_to(self.root) or source.suffix.lower() != ".spf":
             raise ValueError("Read path must be an .spf file inside workspace")
@@ -536,9 +540,14 @@ class Service:
             "sha256": hashlib.sha256(data).hexdigest(),
             "format": "spf",
             "model": "FBs-20MC",
-            "page": decoded.page.model_dump(),
-            "display": decoded.details,
-            "record_trailer_hex": data[-8:-6].hex(),
+            "page": decoded.page.model_dump() if len(decoded.pages) == 1 else None,
+            "pages": [page.model_dump() for page in decoded.pages],
+            "page_count": len(decoded.pages),
+            "display": decoded.details if len(decoded.pages) == 1 else None,
+            "displays": decoded.displays,
+            "record_trailer_hex": decoded.details["record_trailer_hex"]
+            if len(decoded.pages) == 1
+            else None,
             "record_trailer_status": "opaque; not a verified checksum",
         }
 

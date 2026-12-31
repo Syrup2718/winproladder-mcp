@@ -1122,24 +1122,22 @@ def build_server(
             Field(description="New plain .spf filename in the artifact directory; no overwrite."),
         ],
         page: Annotated[
-            PdwStatusPage,
-            Field(
-                description="One CP950-named page with device references, cells and display formats"
-            ),
+            PdwStatusPage | list[PdwStatusPage],
+            Field(description="One page or an ordered list of 1..100 uniquely CP950-named pages."),
         ],
     ) -> Annotated[CallToolResult, ArtifactToolOutput]:
-        """Create one standalone FBs-20MC .spf watch page; inspect_status_page reads existing files.
+        """Create one FBs-20MC .spf with 1..100 uniquely named watch pages.
 
         Use generate_project_pdw to embed status_pages in a project. Device refs are addresses;
         cached 0/OFF are placeholders, not live readings or PLC initialization. Decodes emitted
         fields before writing; invalid pages write nothing. Returns artifact link, bytes, SHA-256
-        and warnings; never overwrites. Single page only; GUI/PLC verification pending.
+        and warnings; never overwrites. GUI/PLC verification pending.
         """
         result = service.write_status_page(output_name, page)
         return artifact_result(
             result,
             artifact_bytes(output_name, frozenset({".spf"})),
-            description="Download the generated WinProLadder monitor/status page.",
+            description="Download the generated WinProLadder monitor-page file.",
         )
 
     @mcp.tool(annotations=read)
@@ -1151,9 +1149,9 @@ def build_server(
     ) -> dict[str, Any]:
         """Inspect one workspace FBs-20MC .spf; generate_status_page creates, inspect_pdw reads PDW.
 
-        Returns page.items addresses/cells/formats, display.items[].cached_text, size, SHA-256
-        and opaque trailer. Cached text is stored content, not live PLC data. Unsupported framing,
-        multiple pages, flags or display codes fail. No rewrite or PLC access.
+        Returns ordered pages and displays with per-record cached text and opaque trailers, size,
+        and SHA-256. Single-page files also return the page and display fields. Cached text is
+        stored content, not live PLC data. Unsupported framing, flags or display codes fail.
         """
         return service.inspect_status_page(path)
 

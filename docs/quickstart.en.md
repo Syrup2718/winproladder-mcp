@@ -61,7 +61,7 @@ Apply the user-side acceptance checks above to the generated project.
 The agent uses `generate_status_page` and returns a separate `.spf` download. This creates a
 monitor page, requires no Ladder `io_contract`, and does not read or write a PLC. Generated
 `0`/`OFF` text is a display placeholder. Use `inspect_status_page` for an existing compatible page.
-Support is limited to the observed FBs-20MC header and one page per file;
+Files can contain 1..100 pages using the observed FBs-20MC header;
 see [SPF support](spf-format.en.md) for parameters and verification limits.
 
 ## 7. Generate single/multi-table TAB files

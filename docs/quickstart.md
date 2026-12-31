@@ -61,7 +61,7 @@ I/O 契約與對應 profile，並省略 `template_path`。例如 FBs-40MC 使用
 Agent 使用 `generate_status_page`，回傳獨立 `.spf` 下載連結。這項操作只建立監視頁，
 不需要 Ladder 的 `io_contract`，也不讀寫 PLC。產生器填入的 `0`／`OFF` 是顯示快取，
 不是 PLC 實際值。需要讀取既有頁面時使用 `inspect_status_page`。
-目前限 FBs-20MC 已知 header、每檔一頁；完整參數與限制見 [SPF 文件](spf-format.md)。
+可把多張監視頁放進同一個檔案，每檔 1～100 頁。格式限 FBs-20MC 已知 header，詳見 [SPF 文件](spf-format.md)。
 
 ## 7. 產生單／多表 TAB
 

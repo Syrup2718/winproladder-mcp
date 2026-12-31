@@ -31,7 +31,7 @@ def page() -> PdwStatusPage:
     )
 
 
-def synthetic_resource() -> bytes:
+def synthetic_resource(page_name: str = "測試監視") -> bytes:
     # Independent construction: no vendor export or generator used as the expected bytes.
     header = bytearray(256)
     header[:29] = b"Fatek Resource File Format 1\x16"
@@ -40,7 +40,7 @@ def synthetic_resource() -> bytes:
     header[160:168] = b"FBs-20MC"
     header[176:178] = b"@@"
     header[192:194] = b"J\x01"
-    name = "測試監視".encode("cp950")
+    name = page_name.encode("cp950")
     payload = struct.pack("<H", len(name) + 1) + name + b"\0" + b"\0" * 4 + b"\3\0"
     for col, row, display, ref, cached in (
         (0, 1, 0, b"R17", b"0"),
@@ -75,6 +75,47 @@ def test_stored_numeric_text_is_separate_from_the_reference() -> None:
         ("D19", "101"),
     ]
     assert decoded.raw == data
+
+
+def test_multiple_records_preserve_order_and_trailers() -> None:
+    first = synthetic_resource()
+    second = synthetic_resource("第二頁")
+    second_page = page().model_copy(update={"name": "第二頁"})
+    emitted = render_spf([page(), second_page])
+    assert emitted == first[:-6] + second[256:]
+
+    second_offset = len(first) - len(FOOTER)
+    raw = first[:-8] + b"\x12\x34" + second[256:-8] + b"\x56\x78" + FOOTER
+    decoded = parse_spf(raw)
+    assert decoded.raw == raw
+    assert decoded.pages == [page(), second_page]
+    assert [display["record_offset"] for display in decoded.displays] == [256, second_offset]
+    assert [display["record_trailer_hex"] for display in decoded.displays] == ["1234", "5678"]
+    with pytest.raises(ValueError, match="Multiple"):
+        _ = decoded.page
+    with pytest.raises(ValueError, match="Multiple"):
+        _ = decoded.details
+
+    with pytest.raises(ValueError, match="Truncated SPF"):
+        parse_spf(raw[:-9] + FOOTER)
+    with pytest.raises(ValueError, match="Duplicate"):
+        parse_spf(first[:-6] + first[256:])
+    with pytest.raises(ValueError, match="Duplicate"):
+        render_spf([page(), page()])
+
+
+def test_page_count_bounds() -> None:
+    pages = [PdwStatusPage(name=f"Watch {number}") for number in range(101)]
+    assert parse_spf(render_spf(pages[:100])).pages == pages[:100]
+    with pytest.raises(ValueError, match="100 pages"):
+        render_spf(pages)
+    with pytest.raises(ValueError, match="at least one"):
+        parse_spf(HEADER + FOOTER)
+    with pytest.raises(ValueError, match=r"1\.\.100 pages"):
+        render_spf([])
+    oversized = render_spf(pages[:100])[:-6] + render_spf(pages[-1])[256:]
+    with pytest.raises(ValueError, match="100-page"):
+        parse_spf(oversized)
 
 
 @pytest.mark.parametrize("display", ["decimal", "binary", "hex", "text", "unsigned", "float"])
@@ -199,6 +240,33 @@ def test_stdio_generation_inspection_and_download(tmp_path: Path) -> None:
             assert not inspected.isError
             assert inspected.structuredContent is not None
             assert inspected.structuredContent["page"] == page().model_dump()
+
+            pages = [page().model_dump(), PdwStatusPage(name="第二頁").model_dump()]
+            multi = await session.call_tool(
+                "generate_status_page", {"output_name": "multi.spf", "page": pages}
+            )
+            assert not multi.isError, multi.content
+            assert multi.structuredContent is not None
+            assert multi.structuredContent["page"] is None
+            assert multi.structuredContent["pages"] == pages
+            assert multi.structuredContent["page_count"] == 2
+            inspected_multi = await session.call_tool(
+                "inspect_status_page", {"path": multi.structuredContent["path"]}
+            )
+            assert not inspected_multi.isError
+            assert inspected_multi.structuredContent is not None
+            assert inspected_multi.structuredContent["pages"] == pages
+            displays = inspected_multi.structuredContent["displays"]
+            assert [display["record_trailer_hex"] for display in displays] == ["0000", "0000"]
+            assert displays[0]["items"][1]["cached_text"] == "OFF"
+            assert displays[1]["items"] == []
+
+            invalid = await session.call_tool(
+                "generate_status_page", {"output_name": "duplicate.spf", "page": [pages[0]] * 2}
+            )
+            assert invalid.isError
+            assert not (tmp_path / "artifacts/duplicate.spf").exists()
+
             rejected = await session.call_tool("generate_status_page", args)
             assert rejected.isError
             rejected = await session.call_tool(
